@@ -7,8 +7,7 @@
     {
       "name": "napster-omniagent-api",
       "source": ".",
-      "description": "Build with the Napster API.",
-      "version": "0.1.0"
+      "description": "Build with the Napster API."
     }
   ]
 }
