@@ -95,7 +95,7 @@ Works in any tool that follows the [open Agent Skills spec](https://agentskills.
 npx skills add napster/omniagent-api-skills
 ```
 
-> **Restart your agent session after installing.** Skills are discovered at session start, so a session that was already running won't see the new skills until you restart it (Claude Code: exit and relaunch, or start a new session; other tools: reload the window or open a fresh session). If the skills don't trigger right after install, this is why.
+> To check what's installed, run `npx skills list`. If your coding agent doesn't pick up the skills, start a new session.
 
 ### Claude plugin
 
@@ -103,49 +103,72 @@ The Napster plugin bundles the MCP server and agent skills into a single package
 
 #### Claude Code (CLI and IDE extensions)
 
-Recommended. The CLI always pulls the latest skills and MCP server.
+Recommended.
 
-Step 1 — add the Napster marketplace:
+1. Add the Napster marketplace:
 
-```
-/plugin marketplace add https://github.com/Napster/omniagent-api-skills.git
-```
+    ```
+    /plugin marketplace add https://github.com/Napster/omniagent-api-skills.git
+    ```
 
-Step 2 — install the plugin:
+2. Install the plugin:
 
-```
-/plugin install napster-omniagent-api@napster
-```
+    ```
+    /plugin install napster-omniagent-api@napster
+    ```
 
-To update to the latest version later:
+    Claude Code opens the plugin's details. Choose an installation scope and confirm.
 
-```
-/plugin marketplace update napster
-```
+3. If the install summary says `Run /reload-plugins to apply`, load the plugin into your session:
 
-Third-party marketplaces don't auto-update by default in Claude Code, so this manual refresh is how you'll get new skills, MCP changes, or bug fixes. (You can enable auto-update per marketplace via `/plugin → Marketplaces → Enable auto-update` if you prefer that workflow.)
+    ```
+    /reload-plugins
+    ```
+
+To confirm the plugin loaded, run `/skills`. The Napster skills appear in the list.
 
 After install you'll have `/omniagent-quickstart` and all 20 skills auto-triggering on natural language.
+
+#### Update the plugin
+
+We publish plugin updates with each Napster API release.
+
+To update the plugin manually:
+
+1. Run `/plugin`, open the **Installed** tab, select **napster-omniagent-api**, and choose **Update now**. Or run this in your terminal:
+
+    ```
+    claude plugin update napster-omniagent-api@napster
+    ```
+
+2. Load the new version into your open session:
+
+    ```
+    /reload-plugins
+    ```
+
+Third-party marketplaces don't auto-update by default in Claude Code. To turn on auto-update:
+
+1. Run `/plugin`, open the **Marketplaces** tab, select **napster**, and turn on auto-update.
+
+2. When an update arrives, run `/reload-plugins` or start a new session to load it.
 
 #### Claude (browser and desktop chat product)
 
 For the browser version (claude.ai) and the Mac/Windows desktop app, you need to download the plugin manually first.
 
-**Step 1 — Download the plugin.** Go to the [Napster API Skills repo](https://github.com/Napster/omniagent-api-skills), click the green **Code** button, and select **Download ZIP**. Save the file to your machine.
+1. **Download the plugin.** Go to the [Napster API Skills repo](https://github.com/Napster/omniagent-api-skills), click the green **Code** button, and select **Download ZIP**. Save the file to your machine.
 
-Skills installed from a ZIP **won't update automatically**. If we publish new skills, you'll need to re-download and re-upload. The Claude Code CLI handles updates for you.
+    A plugin installed from a ZIP **doesn't update**. To get a newer version, download the ZIP again and upload it.
 
-**Step 2 — Install the plugin.**
+2. **Install the plugin.**
 
-In Claude (browser, claude.ai):
+    Open Claude Desktop or [claude.ai](https://claude.ai/) and take the following steps:
 
-1. In the left sidebar, click **Customize**.
-2. Click the **+** button to add a plugin, then choose **Create plugin → Upload plugin**.
-3. Select the ZIP file you downloaded in Step 1.
-4. Once uploaded, click the plugin in the left sidebar — the skills install automatically.
-5. Open the **Connectors** tab — you'll see **Napster Docs** (the MCP server). Click **Install**.
-
-In Claude (desktop, Mac/Windows): same flow as above through the desktop app's **Customize** UI.
+    1. In the search bar, enter `plugins`, then click **Plugins** in the results.
+    2. Click the **+ Add** button to add a plugin, then choose **Upload plugin**.
+    3. Select the ZIP file you downloaded in Step 1.
+    4. Once uploaded, open the **Connectors** tab — you'll see **developers.napster.com** (the docs MCP server). Click **Connect**.
 
 ### What you get
 
