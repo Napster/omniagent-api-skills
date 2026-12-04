@@ -6,7 +6,7 @@
   "plugins": [
     {
       "name": "napster-omniagent-api",
-      "source": ".",
+      "source": "./",
       "description": "Build with the Napster API."
     }
   ]

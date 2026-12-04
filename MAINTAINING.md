@@ -4,7 +4,7 @@ This guide is for the people who maintain the Napster API skills and the Claude 
 
 ## How changes reach users
 
-The repo root is the plugin (`"source": "."` in `.claude-plugin/marketplace.json`), and `main` is what ships. Two groups get changes differently:
+The repo root is the plugin (`"source": "./"` in `.claude-plugin/marketplace.json`), and `main` is what ships. Two groups get changes differently:
 
 - **`npx skills add` and fresh plugin installs** get whatever is on `main` at install time.
 - **Existing Claude Code plugin installs** stay on the copy they installed until the plugin's `version` changes. Claude Code caches each plugin under its version string, so new commits don't reach these users until the version changes.
