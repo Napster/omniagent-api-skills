@@ -199,14 +199,14 @@ Every body shares one envelope; the event is in `data.session` or `data.companio
     "session": {
       "id": "sess_xyz789", "type": "webrtc", "companionId": "comp_abc123",
       "externalClientId": "user_42", "createdAt": 1790689801, "startedAt": 1790689803,
-      "closedAt": 1790690142, "reason": "connection_closed"
+      "closedAt": 1790690142, "reason": "connection_closed", "cost": 0.42
     }
   }
 }
 ```
 
-- **Session fields:** `id`, `type` (`webrtc`/`websocket`/`voip`/`sip`; kiosk reports `websocket`), `companionId`, `externalClientId`, `createdAt`, `startedAt`, plus `closedAt` and `reason` (a `closeReason` value) on `session.closed`.
-- **No `cost` on the event.** Billing finalizes as the session closes, so fetch `GET /public/sessions/{id}` for `cost` and the transcript.
+- **Session fields:** `id`, `type` (`webrtc`/`websocket`/`voip`/`sip`; kiosk reports `websocket`), `companionId`, `externalClientId`, `createdAt`, `startedAt`, plus `closedAt`, `reason` (a `closeReason` value), and `cost` on `session.closed`. `cost` is the billed cost in USD, the same value as the session's `cost`, or `null` if the session wasn't billed.
+- **No transcript on the event.** Fetch `GET /public/sessions/{id}` for the transcript.
 - **Human handoff event:** `data.session` has the same fields as `session.started`, plus `data.humanHandoff` (`reason`, which can be `null`, and `destination`, the extension) and `data.conversation.items`, the messages up to the transfer. Each item has `type: "message"`, a `message` with `role` (`user` or `assistant`) and `text`, and a `timestamp` in **milliseconds**, like `/items`. Use it to show the caller's context to the person who picks up. For tool calls, fetch `/items` after the session ends.
 - **Companion fields:** `id`, `firstName`, `lastName`, `previewUrl`, `videoLoopUrl` (`null` until generated), `ethnicity`, `gender`, `headline`, `tags`, `status`, `createdAt`, `externalClientId`, and `versions` (`[]` until generated).
 
