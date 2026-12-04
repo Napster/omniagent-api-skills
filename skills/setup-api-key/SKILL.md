@@ -21,16 +21,13 @@ The key is created in the dashboard — there is no API to mint one.
 
 1. Open the dashboard at [napster-api.napster.com/admin](https://napster-api.napster.com/admin).
 2. **Choose a project**, or create a new one. API keys are **scoped per project** — the key only works for the personas, agents, tools, and knowledge in that project, so pick the project you intend to build in.
-3. In the left nav, go to **Keys**, then click **+ Create API key**.
+3. In the left sidebar, click **API keys** under **Build**, then click **+ Create API key**.
 4. Fill in the form:
    - **Key Name** — a label for you (e.g. `Production Key`).
    - **Project** — confirms which project the key is bound to.
-   - **Architecture** — how the agent listens, thinks, and speaks. Architecture is not a provider; each one has its own provider options:
-     - **Realtime** (default, recommended for a first key) — one model handles speech in and out. **Provider**: **Azure OpenAI** (runs on Napster's managed infrastructure — no credentials needed — unless you tick **Use my own credentials** and enter your deployment name, endpoint, and API key) or **OpenAI** (always your own OpenAI API key; required for MCP connectors).
-     - **Cascade** — speech recognition (ASR), the language model (LLM), and the voice (TTS) run as separate stages, each with its own provider: ASR = Azure OpenAI; LLM = Azure OpenAI or Anthropic; TTS = Azure OpenAI or OpenAI. Azure OpenAI stages can run on Napster's infrastructure; Anthropic and OpenAI stages need your own API key and model. Some features differ on Cascade (e.g. no MCP) — see [Cascade architecture](https://developers.napster.com/docs/building-your-omniagent/configuration#cascade-architecture). Cascade is also the architecture that enables **puppeteer mode** (the agent speaks only lines you send). A Cascade key with only a TTS stage is enough for it.
-     - **Other** → platform **Microsoft Foundry** — connects to an agent the developer already built on Microsoft Foundry; the Napster API adds the avatar. Not enabled by default (request access at https://help.napster.com). Fields: **Foundry project endpoint** (`https://<resource>.services.ai.azure.com/api/projects/<project>`, from the project's Home page), **Agent name**, **Agent version**, **Tenant ID** (Microsoft Entra ID → Overview). Before the key works, the Foundry agent must have Interaction type **Text** with **Voice mode** on (saved as a new version), and the developer must assign the **Foundry User** role to the **Napster.API** application on the Foundry resource (Access control (IAM) → Add role assignment). Without that role, sessions fail with Azure `401`. Foundry keys don't support digital twins or the SIP and VoIP channels. See [Connect a Microsoft Foundry agent](https://developers.napster.com/docs/guides/microsoft-foundry-agent).
-   - The **Pricing** panel beside the form shows the per-minute rate for the current selection.
 5. Click **+ Create API Key**. The **API Key Generated** page shows the key — copy it now and treat it like a password.
+
+The key only authenticates. Which AI the agent runs on (Realtime, Cascade, or Microsoft Foundry, and any of the developer's own provider credentials) is set on a model config attached to the agent: [[configure-model]].
 
 ## 2. Store it as `NAPSTER_API_KEY`
 
@@ -98,5 +95,6 @@ print(res.status_code)  # 200
 ## Next steps
 
 - Create the agent's identity: [[create-persona]].
+- Choose the AI the agent runs on: [[configure-model]].
 - Or run the full guided setup: the `omniagent-quickstart` command.
 - For the secure browser pattern (token issuance), see [[deploy-webrtc]].

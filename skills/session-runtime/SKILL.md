@@ -69,12 +69,12 @@ Pass an `onData` callback (WebRTC) or read socket messages (WebSocket). The core
 | Event | Meaning |
 |---|---|
 | `avatar_state_changed` | Readiness changed (`preparing` → `ready`). `ready` can REPEAT: on WebRTC with `videoPolicy: "deferred"` it fires at audio-ready (`data.details.mode: "audio_only"`) and again at video-ready (`"audio_video"`). Latch it — run session-start logic once. `failed` means the avatar couldn't start, and the session closes with `avatar_allocation_failed`. `video_failed` means the deferred video couldn't load, and the session continues on audio. Both carry `data.error_details` (`code`: `video_unavailable` or `initialization_failed`, plus `message`). |
-| `talk_state_changed` | Agent speech: `preparing` → `started` → `ended`, or `canceled` if the user barges in. `data.talk_id` identifies the line (in puppeteer mode it's your `talkId`). Only a digital twin on a Realtime key speaks sentence by sentence: it fills in `data.sentence_index` (from `0`) and sends `in_progress` for each new sentence. Everywhere else, including all Cascade and puppeteer sessions, `sentence_index` is `null` and there's no `in_progress`. |
+| `talk_state_changed` | Agent speech: `preparing` → `started` → `ended`, or `canceled` if the user barges in. `data.talk_id` identifies the line (in puppeteer mode it's your `talkId`). Only a digital twin on a Realtime model config speaks sentence by sentence: it fills in `data.sentence_index` (from `0`) and sends `in_progress` for each new sentence. Everywhere else, including all Cascade and puppeteer sessions, `sentence_index` is `null` and there's no `in_progress`. |
 | `message_received` | Conversation lifecycle, tool calls and MCP activity; fields nest under `data.message`, `data.message.type` says which kind of frame it is, and `data.message.action` marks the stage. |
 | `ui_update` | Arbitrary JSON the developer's OWN functions server pushed (via a WebSocket explicit tool — see [[create-tool]]). Relayed verbatim; `data` is whatever shape that server sent, so dispatch on a developer-defined discriminator. One-way, no ack, not stored (late-joining clients miss past updates). |
 | `avatar_connection_warning` | Idle session closing soon: `data.disconnect_after` is `60`, `30`, then `10` seconds. After 3 minutes idle the session closes with `closeReason: "idle_timeout"`, unless the agent sets `disableIdleTimeout` (then there are no warnings). Phone calls always close after 3 minutes without anyone speaking. The Web SDK shows its **Still there?** card for this warning, but `onInactivityStatusChange` doesn't fire, so watch for the event in `onData`. |
 | `session_expired` / `no_credits_left` | Session is closing (`data` is `null`); `closeReason` matches the event name. |
-| `provider_connection_aborted` | The provider rejected the config after the client connected: `data.error.code` is `invalid_voice`, `invalid_model`, `invalid_credentials`, `instructions_too_long` or `connection_failed` (`data` can be `null`). The session closes — fix the agent or key and reconnect. |
+| `provider_connection_aborted` | The provider rejected the config after the client connected: `data.error.code` is `invalid_voice`, `invalid_model`, `invalid_credentials`, `instructions_too_long` or `connection_failed` (`data` can be `null`). The session closes — fix the agent or its model config and reconnect. |
 | `reaching_rate_limits` | Warning only: `{ name, remaining_rate, reset_seconds }`. |
 | `error` | `{ message }`. Sent when the platform rejects a `set_settings` command (nothing is applied, and the session continues), when a WebSocket tool with `waitBeforeStart` and `abortOnFailure` both `true` can't connect (the session closes with `function_connection_failed`), or when a WebSocket session can't start (the session closes). `message` is for logs; don't match on its text. |
 
@@ -82,7 +82,7 @@ Pass an `onData` callback (WebRTC) or read socket messages (WebSocket). The core
 
 `message_received` fields are nested under **`data.message`**. This holds on **both** transports; over WebRTC the Web SDK delivers the event as-is. `data.message` carries `role` (`user`/`assistant`), `action`, `content`, `item_id`, `response_id`, `timestamp`, a `type`, and more (`tokens`, `is_forced`, `content_index`). `type` is one of seven frame kinds: `message` (a user or assistant message), `session`, `function_call`, `function_call_output`, `mcp_tools`, `mcp_call` and `mcp_approval_request`. The **first** frame is a session marker (`type: "session"`, no `role`/`content`), and another one arrives if the connection to the AI provider is restored — skip any frame where `data.message.type === "session"`. Tool and MCP frames have no `role`, so a transcript built by filtering on role or action must check `type === "message"` first. Useful actions: user `completed` (final transcription in `content`), assistant `delta` (incremental text), assistant `completed` (full response), `cancelled` (with `reason`, e.g. `turn_detected` on barge-in), `failed` (with `error`).
 
-On a Cascade key, user speech events (`speech_started` and the related events) arrive together after the transcript, and barge-in cancellations report `reason: "interrupted"`, not `"turn_detected"`.
+On a Cascade model config, user speech events (`speech_started` and the related events) arrive together after the transcript, and barge-in cancellations report `reason: "interrupted"`, not `"turn_detected"`.
 
 ```js
 function handleData(msg) {
@@ -139,7 +139,7 @@ instance.sendCommand({
 - `trigger_response`: `true` = respond now; `false` = absorb silently.
 - `delay`: only applies with `trigger_response: true`. `true` = wait until the agent's current reply finishes, then respond; `false` (default) = interrupt the current reply. A `trigger_response: false` message is added right away and never interrupts, whatever `delay` says.
 
-`set_settings` — change session settings mid-session. All fields are optional; omitted fields keep their current values. Which fields work depends on the API key's architecture:
+`set_settings` — change session settings mid-session. All fields are optional; omitted fields keep their current values. Which fields work depends on the architecture of the agent's model config ([[configure-model]]):
 
 <!-- not-api -->
 | Field | Architecture | Effect |
@@ -151,7 +151,7 @@ instance.sendCommand({
 | `inline_functions` | Realtime, Cascade | Register tools for the rest of the session (tool-definition shape plus `id`). Only implicit tools or explicit tools on an `http(s)` URL. Names can't collide with the agent's own tools. Each send replaces the previous inline set |
 | `mcp.authorizations` | Realtime | `[{ "mcp_server_id", "token" }]` — refresh per-user MCP tokens ([[add-mcp-servers]]) |
 
-`set_settings` isn't supported on Microsoft Foundry keys. If the platform rejects a `set_settings` command (an invalid value, or one not supported on the channel), it applies none of the settings and sends an `error` event; the session continues.
+`set_settings` isn't supported on Microsoft Foundry. If the platform rejects a `set_settings` command (an invalid value, or one not supported on the channel), it applies none of the settings and sends an `error` event; the session continues.
 
 In TypeScript, the Web SDK's typed `set_settings` payload covers only `modality` and `inline_functions`. For `instructions`, `temperature` or `turn_detection`, cast the command, as in the `talk` example below.
 
@@ -164,7 +164,7 @@ instance.sendCommand({
 
 `instructions` here **fully replaces** the system prompt — use it to switch the agent's whole role. For a context nudge that keeps the prompt, use `send_message` with `role: system` instead.
 
-`talk` — puppeteer mode only. Set `mode: "puppeteer"` on the agent, or per session on `POST /public/connections` or `POST /public/ws-connections`. It requires a Cascade API key; a Cascade key with only text-to-speech is enough, and other keys return `400 UnsupportedSessionMode`. The agent speaks exactly your text:
+`talk` — puppeteer mode only. Set `mode: "puppeteer"` on the agent, or per session on `POST /public/connections` or `POST /public/ws-connections`. It requires a Cascade model config ([[configure-model]]); other architectures return `400 UnsupportedSessionMode`. The session doesn't run the model config's speech recognition or language model, so the agent doesn't listen or generate replies. The agent speaks exactly your text:
 
 ```js
 instance.sendCommand({ type: "talk", data: { talkId: "intro-1", text: "Welcome to Acme.", split: true } });

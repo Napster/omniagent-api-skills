@@ -16,7 +16,7 @@ Both attach to an agent by ID ([[create-agent]] / [[manage-agents]]).
 
 ### 1. Create a collection
 
-Create the collection with `provider: "azureOpenAI"` — it works with agents on Realtime and Cascade API keys, whichever provider they use.
+Create the collection with `provider: "azureOpenAI"` — it works with agents on Realtime and Cascade model configs, whichever provider they use.
 
 ```bash
 curl -X POST https://napster-api.napster.com/public/knowledge-bases \

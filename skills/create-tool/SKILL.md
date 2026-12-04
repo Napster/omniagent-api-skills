@@ -7,7 +7,7 @@ description: Define a function (tool) the Omniagent can call mid-conversation �
 
 A tool (function) lets the agent act during a session — query an order, book an appointment, log an event. You create a tool once with `POST /public/functions`, then attach its ID to an agent's `functions` array ([[create-agent]]). Tools are reusable across agents.
 
-**If the capability already exists as an MCP server** — a vendor's server, or Gmail/Calendar/Drive-style access — attach it with [[add-mcp-servers]] instead. You define no schema and execute no calls. (MCP needs a Realtime API key — not Cascade — and doesn't run on VoIP or SIP.)
+**If the capability already exists as an MCP server** — a vendor's server, or Gmail/Calendar/Drive-style access — attach it with [[add-mcp-servers]] instead. You define no schema and execute no calls. (MCP needs a Realtime model config — not Cascade — and doesn't run on VoIP or SIP.)
 
 ## Execution flow — choose one per tool
 
@@ -94,7 +94,7 @@ print(res.json()["id"])  # fn_…
 
 Implicit (client-side) tools drop the `url` and set `"flow": "implicit"`. Your client handles the call — see [[session-runtime]] for the `function_implicitly_called` / `send_function_output` event loop.
 
-Need a tool for one session only? Register it mid-session with `set_settings` → `inline_functions` (implicit tools or explicit `http(s)` tools; Realtime and Cascade keys) — see [[session-runtime]].
+Need a tool for one session only? Register it mid-session with `set_settings` → `inline_functions` (implicit tools or explicit `http(s)` tools; Realtime and Cascade) — see [[session-runtime]].
 
 ### Fields
 

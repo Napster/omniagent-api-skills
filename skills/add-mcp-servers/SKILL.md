@@ -18,7 +18,7 @@ An MCP server is an external service exposing tools over the [Model Context Prot
 
 ## Before you start
 
-- **Architecture and provider.** MCP needs an API key on the **Realtime** architecture (Azure OpenAI or OpenAI provider). Any other key, such as a Cascade key, returns `400 UnsupportedProvider` when a session opens with MCP servers attached. Connectors (below) also need the **OpenAI** provider, which always uses your own OpenAI key; Azure OpenAI, the default, returns `400 UnsupportedProvider`. On Azure OpenAI, register the service's own MCP server as a per-user server instead.
+- **Architecture and provider.** MCP needs the agent's model config on the **Realtime** architecture (Azure OpenAI or OpenAI provider) — see [[configure-model]]. Any other model config, such as Cascade, returns `400 UnsupportedProvider` when a session opens with MCP servers attached. Connectors (below) also need the **OpenAI** provider, which always uses your own OpenAI key; Azure OpenAI, the default, returns `400 UnsupportedProvider`. On Azure OpenAI, register the service's own MCP server as a per-user server instead.
 - **Channels.** MCP is unavailable on VoIP and SIP. A server attached to an agent does not apply on phone calls.
 - Ask the developer for the server's **URL** and how it authenticates before writing anything.
 
@@ -124,7 +124,7 @@ On the agent connection endpoint, `servers` and `connectors` in the body are **i
 
 ### Refreshing a token mid-session
 
-Send `set_settings` from the client (Realtime keys). The agent uses the new token from its next call to that server:
+Send `set_settings` from the client (Realtime only). The agent uses the new token from its next call to that server:
 
 ```js
 instance.sendCommand({
@@ -180,7 +180,7 @@ Connectors never appear in `GET /public/mcp-servers`; that lists only servers yo
 | `400 McpServerValidationFailed` | The platform rejected the server definition | Read the error details, fix, retry |
 | `400 McpServerNotFound` on attach | ID does not exist | For `mcp.servers` it must be registered in your project; for `mcp.connectors` it must be one of the eight platform IDs |
 | `400 McpServerInUse` on delete | Still attached somewhere | Detach from every agent and channel config first |
-| `400 UnsupportedProvider` | The key's architecture or provider does not support MCP | MCP needs a **Realtime** key — other keys, such as Cascade, don't support it; connectors also need the OpenAI provider, not Azure OpenAI |
+| `400 UnsupportedProvider` | The model config's architecture or provider does not support MCP | MCP needs a **Realtime** model config — other architectures, such as Cascade, don't support it; connectors also need the OpenAI provider, not Azure OpenAI ([[configure-model]]) |
 | MCP events never reach your handler | Switching on `msg.event` or `msg.type` | MCP frames are `message_received`; dispatch on `msg.data.message.type` |
 | Approval prompt stays on screen | The user answered by voice | Clear it on `mcp_approval_request` `completed`, whatever `source` says |
 | `400 McpAuthorizationRequired` (any connection endpoint) | A server with `authorizationRequired: true`, or a connector, has no entry in `mcp.authorizations` | Pass the user's token |

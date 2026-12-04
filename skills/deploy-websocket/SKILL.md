@@ -104,7 +104,7 @@ Events (`avatar_state_changed`, `talk_state_changed`, `message_received`) and cl
 
 ## 5. Barge-in (interruption)
 
-Turn detection is always on. When the user speaks over the agent, the server sends `speech_started` and cancels the current response. With a Cascade API key, `speech_started` arrives after the user's speech is transcribed, so interruptions are detected later. Your client must:
+Turn detection is always on. When the user speaks over the agent, the server sends `speech_started` and cancels the current response. On a Cascade model config, `speech_started` arrives after the user's speech is transcribed, so interruptions are detected later. Your client must:
 
 1. **Stop queued playback immediately.** The server cancels generation, but audio already buffered on your side keeps playing unless you clear it.
 2. **Never mute the mic during agent speech.** If the mic is muted, the server can't detect the interruption.
@@ -145,9 +145,9 @@ A text session has no speech, so speaking-related events never fire — no turn 
 | No audio / garbled | Wrong audio format | Must be PCM16, 16 kHz, mono, base64 |
 | Agent talks over itself | Mic muted during playback or no echo cancellation | Keep mic open; enable `echoCancellation` |
 | Agent won't stop on interruption | Buffered audio not cleared | Flush playback on `speech_started` |
-| Socket opens, then closes with `provider_connection_aborted` | Provider rejected the config (`invalid_voice`, `invalid_model`, `invalid_credentials`, `instructions_too_long`, `connection_failed`) — this is not a 400 at connection creation | Fix the agent or API key, then open a new session |
+| Socket opens, then closes with `provider_connection_aborted` | Provider rejected the config (`invalid_voice`, `invalid_model`, `invalid_credentials`, `instructions_too_long`, `connection_failed`) — this is not a 400 at connection creation | Fix the agent or its model config ([[configure-model]]), then open a new session |
 | Python client rejects the URL | Python WebSocket libraries need `ws://` / `wss://` | Replace `https://` with `wss://` before connecting |
-| `400 ProviderNotEnabled` creating the session | The API key's provider isn't enabled for your organization | Use a key with an enabled provider, or ask Napster to enable it |
+| `400 ProviderNotEnabled` creating the session | The model config's provider isn't enabled for your organization | Use a model config with an enabled provider, or ask Napster to enable it |
 | `403 InactiveSubscription` creating the session | The organization is out of credits | Add credits. The key stays valid |
 | `error` event | A `set_settings` was rejected, a required WebSocket tool couldn't connect, or the session couldn't start | Log `data.message`, but don't match on its text |
 | Session closes with `connection_timeout` | Socket opened after `expiresAt` | Connect right after creating the connection |

@@ -2,7 +2,7 @@
 
 The official Claude Code plugin **and** Agent Skills package for the [Napster API](https://developers.napster.com). It gives an AI coding agent a focused skill for every API concept — personas, agents, tools, knowledge, and every deployment channel (web, audio, phone) — plus a set for agentifying your own website (WebMCP / Edge MCP — expose its real operations and live state so any compatible agent, your Omniagent included, can operate it), a framework-agnostic default panel the skill adapts to your stack, and an optional local token server for prototyping. The skills are grounded in the live documentation through the bundled Napster docs MCP server, so they stay current instead of drifting from training data.
 
-**Where it runs:** the 20 skills (and the bundled MCP docs server) work in any tool that follows the [open Agent Skills spec](https://agentskills.io/specification) — Claude Code, Cursor, Codex, OpenCode, and others — installed via `npx skills add napster/omniagent-api-skills`. The guided **`/omniagent-quickstart`** wizard is a Claude Code slash command, so the wizard itself is Claude-Code-only; the skills it orchestrates run anywhere.
+**Where it runs:** the 21 skills (and the bundled MCP docs server) work in any tool that follows the [open Agent Skills spec](https://agentskills.io/specification) — Claude Code, Cursor, Codex, OpenCode, and others — installed via `npx skills add napster/omniagent-api-skills`. The guided **`/omniagent-quickstart`** wizard is a Claude Code slash command, so the wizard itself is Claude-Code-only; the skills it orchestrates run anywhere.
 
 ## After install, start here
 
@@ -127,7 +127,7 @@ Recommended.
 
 To confirm the plugin loaded, run `/skills`. The Napster skills appear in the list.
 
-After install you'll have `/omniagent-quickstart` and all 20 skills auto-triggering on natural language.
+After install you'll have `/omniagent-quickstart` and all 21 skills auto-triggering on natural language.
 
 #### Update the plugin
 
@@ -201,6 +201,7 @@ omniagent-api-skills/
 │   ├── setup-api-key/                  Get an API key, store it as NAPSTER_API_KEY
 │   ├── create-persona/                 Create the appearance + personality entity
 │   ├── create-digital-twin/            Persona from a real person — likeness + voice
+│   ├── configure-model/                Choose the architecture, provider, and model an agent runs on
 │   ├── create-agent/                   Assemble a deployable Omniagent from a persona
 │   ├── manage-agents/                  List, update, delete Omniagents
 │   ├── create-tool/                    Define a function the agent can call mid-conversation
