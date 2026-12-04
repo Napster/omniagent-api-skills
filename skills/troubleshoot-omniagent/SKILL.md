@@ -131,7 +131,7 @@ Prevention: [[add-knowledge]].
 | Agent doesn't greet | No auto-greeting | Set `initialSpeech` on the agent, channel config, or connection, or send the greeting nudge on ready ([[session-runtime]]) |
 | Memory not recalled | Missing/changing `externalClientId` | Stable ID matching `^[A-Za-z0-9_-]{1,32}$` |
 | `externalClientId` rejected | Doesn't match the regex | Hash UUIDs/emails to ≤32 allowed chars |
-| Session closes with `closeReason: "idle_timeout"` | 3 minutes with no audio or messages (the client gets `avatar_connection_warning` with `disconnect_after` 60 / 30 / 10) | Keep traffic flowing, or set `disableIdleTimeout: true` on the agent. That doesn't apply to phone calls |
+| Session closes with `closeReason: "idle_timeout"` | 3 minutes with no audio, messages, or commands (the client gets `avatar_connection_warning` with `disconnect_after` 60 / 30 / 10) | Send `reset_inactivity_timeout` while the user is quiet ([[session-runtime]]), or set `disableIdleTimeout: true` on the agent. That doesn't apply to phone calls |
 | Session closes with `session_expired` / `no_credits_left` | Provider's maximum session length reached / org out of credits | Reconnect / add credits |
 | Need to end a live session from your backend | — | `DELETE /public/connections/{id}` (webrtc, websocket, kiosk only; sip/voip → `400 ConnectionAbortNotSupported`) |
 | `set_settings` `temperature` / `turn_detection` has no effect | Cascade model config: mid-session only `instructions` and `inline_functions` change | Set them on the agent before the session |

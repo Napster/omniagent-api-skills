@@ -100,7 +100,7 @@ function handle(msg) {
 }
 ```
 
-Events (`avatar_state_changed`, `talk_state_changed`, `message_received`) and client commands (`send_message`, `set_settings`, `send_function_output`) are identical to WebRTC — see [[session-runtime]]. Also handle the session errors and shutdown events — `avatar_connection_warning` (`disconnect_after` 60/30/10 s before an idle close; sessions close after 3 minutes idle unless the agent sets `disableIdleTimeout`), `session_expired`, `no_credits_left`, `provider_connection_aborted` (`{ error: { code, message } }`), `reaching_rate_limits`, and `error` (`{ message }`: a rejected `set_settings`, after which the session continues; a required WebSocket tool that couldn't connect, closing with `function_connection_failed`; or a session that couldn't start) — so a headless client can report why a session ended. `avatar_state_changed` can also report `failed`, with `data.error_details`, when the session couldn't be set up; it closes with `avatar_allocation_failed`.
+Events (`avatar_state_changed`, `talk_state_changed`, `message_received`) and client commands (`send_message`, `set_settings`, `send_function_output`, `reset_inactivity_timeout`) are identical to WebRTC — see [[session-runtime]]. Also handle the session errors and shutdown events — `avatar_connection_warning` (`disconnect_after` 60/30/10 s before an idle close; sessions close after 3 minutes idle unless the agent sets `disableIdleTimeout`; `inactivity_timeout_reset` follows if activity restarts the timer), `session_expired`, `no_credits_left`, `provider_connection_aborted` (`{ error: { code, message } }`), `reaching_rate_limits`, and `error` (`{ message }`: a rejected `set_settings`, after which the session continues; a required WebSocket tool that couldn't connect, closing with `function_connection_failed`; or a session that couldn't start) — so a headless client can report why a session ended. `avatar_state_changed` can also report `failed`, with `data.error_details`, when the session couldn't be set up; it closes with `avatar_allocation_failed`.
 
 ## 5. Barge-in (interruption)
 
@@ -151,7 +151,7 @@ A text session has no speech, so speaking-related events never fire — no turn 
 | `403 InactiveSubscription` creating the session | The organization is out of credits | Add credits. The key stays valid |
 | `error` event | A `set_settings` was rejected, a required WebSocket tool couldn't connect, or the session couldn't start | Log `data.message`, but don't match on its text |
 | Session closes with `connection_timeout` | Socket opened after `expiresAt` | Connect right after creating the connection |
-| `avatar_connection_warning`, then close (`idle_timeout`) | 3 minutes with no audio or messages | Keep streaming, or set `disableIdleTimeout` on the agent |
+| `avatar_connection_warning`, then close (`idle_timeout`) | 3 minutes with no audio, messages, or commands | Send `reset_inactivity_timeout` while the user is quiet, or set `disableIdleTimeout` on the agent |
 | `429 RequestRateLimitExceeded` creating the session | Over 1 connection request/second per API key (shared across all connection endpoints) | Honor the `Retry-After` header |
 
 ## Next steps

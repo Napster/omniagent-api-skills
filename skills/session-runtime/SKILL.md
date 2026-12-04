@@ -72,7 +72,8 @@ Pass an `onData` callback (WebRTC) or read socket messages (WebSocket). The core
 | `talk_state_changed` | Agent speech: `preparing` → `started` → `ended`, or `canceled` if the user barges in. `data.talk_id` identifies the line (in puppeteer mode it's your `talkId`). Only a digital twin on a Realtime model config speaks sentence by sentence: it fills in `data.sentence_index` (from `0`) and sends `in_progress` for each new sentence. Everywhere else, including all Cascade and puppeteer sessions, `sentence_index` is `null` and there's no `in_progress`. |
 | `message_received` | Conversation lifecycle, tool calls and MCP activity; fields nest under `data.message`, `data.message.type` says which kind of frame it is, and `data.message.action` marks the stage. |
 | `ui_update` | Arbitrary JSON the developer's OWN functions server pushed (via a WebSocket explicit tool — see [[create-tool]]). Relayed verbatim; `data` is whatever shape that server sent, so dispatch on a developer-defined discriminator. One-way, no ack, not stored (late-joining clients miss past updates). |
-| `avatar_connection_warning` | Idle session closing soon: `data.disconnect_after` is `60`, `30`, then `10` seconds. After 3 minutes idle the session closes with `closeReason: "idle_timeout"`, unless the agent sets `disableIdleTimeout` (then there are no warnings). Phone calls always close after 3 minutes without anyone speaking. The Web SDK shows its **Still there?** card for this warning, but `onInactivityStatusChange` doesn't fire, so watch for the event in `onData`. |
+| `avatar_connection_warning` | Idle session closing soon: `data.disconnect_after` is `60`, `30`, then `10` seconds. After 3 minutes without activity (the user or agent speaking, a message, or any command from your client) the session closes with `closeReason: "idle_timeout"`, unless the agent sets `disableIdleTimeout` (then there are no warnings). Phone calls always close after 3 minutes without anyone speaking. The Web SDK shows its **Still there?** card for this warning, but `onInactivityStatusChange` doesn't fire, so watch for the event in `onData`. To keep a quiet session open, send `reset_inactivity_timeout` (below). |
+| `inactivity_timeout_reset` | Activity after an idle warning restarted the idle timer, so the session stays open (`data` is `null`). Dismiss any idle warning you're showing. Sent only after a warning. |
 | `session_expired` / `no_credits_left` | Session is closing (`data` is `null`); `closeReason` matches the event name. |
 | `provider_connection_aborted` | The provider rejected the config after the client connected: `data.error.code` is `invalid_voice`, `invalid_model`, `invalid_credentials`, `instructions_too_long` or `connection_failed` (`data` can be `null`). The session closes — fix the agent or its model config and reconnect. |
 | `reaching_rate_limits` | Warning only: `{ name, remaining_rate, reset_seconds }`. |
@@ -173,6 +174,14 @@ instance.sendCommand({ type: "talk", data: { talkId: "intro-1", text: "Welcome t
 `talk` isn't in the Web SDK's typed command union, so TypeScript needs a cast: `type Command = Parameters<NapsterCompanionApiInstance["sendCommand"]>[0];` then `instance.sendCommand({ … } as unknown as Command)`.
 
 `split` (default `true`) speaks the text sentence by sentence. Track each line with `talk_state_changed` where `talk_id === talkId`. Puppeteer agents can't use SIP or VoIP.
+
+`reset_inactivity_timeout` — restart the idle timer without sending the agent anything. Use it when the user is still there but quiet, for example reading a long answer or filling in a form:
+
+```js
+instance.sendCommand({ type: "reset_inactivity_timeout" });
+```
+
+It takes no `data`. The idle timer and the 60/30/10 s warnings start over, and if a warning was already sent you receive `inactivity_timeout_reset`. The agent doesn't see the command, and nothing is added to the conversation. Like `talk`, it isn't in the Web SDK 2.0 typed command union, so TypeScript needs the same cast.
 
 ## The greeting nudge
 
