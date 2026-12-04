@@ -231,6 +231,8 @@ To send callers to different teams, add up to 10 `routes`, each an `extension` (
 
 The agent uses the route whose `purpose` clearly matches what the caller needs. If it isn't clear which line fits, it asks the caller once, then uses `transferExtension`. On other channels `humanHandoff` is ignored — if a developer asks for handoff on VoIP, route them to SIP.
 
+When human handoff is off, Napster adds an instruction to the agent's prompt on every SIP call: don't promise to transfer the caller or ask them to wait for a person, unless one of the agent's tools performs the transfer. If the caller asks for a human, the agent says a transfer isn't available on this call and offers to keep helping.
+
 ### What happens during a transfer
 
 If the caller hasn't asked for a person, the agent offers a transfer and waits for them to agree. Before transferring, it tells the caller it's transferring them and asks them to wait. What happens next depends on the developer's phone system:
@@ -255,7 +257,7 @@ To pass the caller's context to the person who picks up, the developer can subsc
 | (SIP) `sipStatus` stuck on `registering`, no errors | Server unreachable or wrong transport | Verify server, port, and `settings.transport` |
 | (SIP) `lifecycleStatus: Failed` | Listener couldn't start | Read `status.message`; recheck `settings` |
 | (SIP) Calls ring but agent doesn't answer | Number not routed to the trunk | Fix provider-side routing to the SIP endpoint |
-| (SIP) Agent never transfers | Handoff disabled or no `transferExtension` | Set `enabled: true` and `transferExtension` on the SIP channel config |
+| (SIP) Agent never transfers, and tells callers a transfer isn't available | Handoff disabled or no `transferExtension` | Set `enabled: true` and `transferExtension` on the SIP channel config |
 | (SIP) Calls land on the default extension, not a team | No route's `purpose` clearly matches | Make each `purpose` a specific description of the requests that line handles |
 | (VoIP) Need human handoff | Not supported on VoIP | Use the SIP path |
 | (SIP) Transfer refused, caller stays with the agent | The phone system rejected the extension | Check the extension and the phone system's dial plan |
