@@ -73,7 +73,7 @@ res = requests.put(
 print(res.json()["voipEndpoint"])
 ```
 
-You can also pass `functions`, `faqCollections` (at most one collection ID), `knowledgeBaseId`, `useWebSearch`, and `providerSettings` to make the agent behave differently on calls than on web (for example a longer `silence_duration_ms` for phone-quality audio). Omit them to inherit the agent's defaults. MCP servers don't apply on phone calls — the agent has no MCP tools on VoIP or SIP.
+You can also pass `functions`, `faqCollections` (at most one collection ID), `knowledgeBaseIds` (up to 5 collection IDs), `useWebSearch`, and `providerSettings` to make the agent behave differently on calls than on web (for example a longer `silence_duration_ms` for phone-quality audio). Omit them to inherit the agent's defaults. MCP servers don't apply on phone calls — the agent has no MCP tools on VoIP or SIP.
 
 <Callout type="warn">
 **Human handoff is not available on VoIP** — it's a SIP-only capability. If the developer needs the agent to transfer a caller to a human, use the SIP path below. Don't set `humanHandoff` on the `voip` channel config.
@@ -130,7 +130,7 @@ curl -X PUT https://napster-api.napster.com/public/agents/agent_abc123/channels/
   }'
 ```
 
-Same optional overrides as VoIP (`functions`, `faqCollections` — at most one ID, `knowledgeBaseId`, `useWebSearch`, `providerSettings`); MCP servers don't apply on SIP either.
+Same optional overrides as VoIP (`functions`, `faqCollections` — at most one ID, `knowledgeBaseIds`, `useWebSearch`, `providerSettings`); MCP servers don't apply on SIP either.
 
 ### 2. Create a SIP connection
 

@@ -32,7 +32,7 @@ curl -X POST https://napster-api.napster.com/public/agents \
     "language": "en",
     "functions": ["fn_abc123"],
     "faqCollections": ["faq_abc123"],
-    "knowledgeBaseId": "kb_abc123",
+    "knowledgeBaseIds": ["kb_abc123"],
     "providerSettings": {
       "temperature": 0.7,
       "turnDetection": { "threshold": 0.9, "prefix_padding_ms": 400, "silence_duration_ms": 500 },
@@ -53,7 +53,7 @@ const res = await fetch("https://napster-api.napster.com/public/agents", {
     language: "en",
     functions: ["fn_abc123"],
     faqCollections: ["faq_abc123"],
-    knowledgeBaseId: "kb_abc123",
+    knowledgeBaseIds: ["kb_abc123"],
     providerSettings: { temperature: 0.7 },
   }),
 });
@@ -75,7 +75,7 @@ res = requests.post(
         "language": "en",
         "functions": ["fn_abc123"],
         "faqCollections": ["faq_abc123"],
-        "knowledgeBaseId": "kb_abc123",
+        "knowledgeBaseIds": ["kb_abc123"],
         "providerSettings": {"temperature": 0.7},
     },
 )
@@ -96,7 +96,7 @@ print(res.json()["id"])  # agent_…
 | `functions` | string[] | No | Tool IDs to attach. See [[create-tool]]. |
 | `mcp` | object | No | Tools from remote MCP servers: `{ "servers": [...], "connectors": [...] }`. See [[add-mcp-servers]]. |
 | `faqCollections` | string[] | No | The ID of **one** FAQ collection — more than one returns `400` ("At most 1 FAQ collection can be attached."). See [[add-knowledge]]. |
-| `knowledgeBaseId` | string | No | Knowledge collection ID. See [[add-knowledge]]. |
+| `knowledgeBaseIds` | string[] | No | Up to 5 knowledge collection IDs, all with the same `provider`. The agent searches every one. See [[add-knowledge]]. `knowledgeBaseId` (one ID) is deprecated but still accepted; if you send both, `knowledgeBaseIds` wins. |
 | `disableIdleTimeout` | boolean | No | By default a session closes after **3 minutes** without audio or messages (`closeReason: "idle_timeout"`, with `avatar_connection_warning` at 60/30/10 s). Set `true` to keep sessions open indefinitely. This doesn't apply to phone calls: SIP and VoIP calls always close after 3 minutes without anyone speaking. |
 | `useWebSearch` | boolean | No | Let the agent search the web during conversations. Off by default; set `true` to turn it on. Agents created before 1.7 keep their setting. Without web search, the agent still answers from its model's general knowledge. Questions about a knowledge base's documents are answered only from the documents and the instructions, even with web search on. |
 | `mode` | string | No | `conversation` (default) or `puppeteer` — the agent speaks only the lines your client sends with the `talk` command. Puppeteer needs a Cascade model config (`400 UnsupportedSessionMode` otherwise) and can't use SIP/VoIP (`400 TelephonyChannelNotAllowed`). Can also be set per session on `POST /public/connections` / `POST /public/ws-connections`. See [[session-runtime]]. |
@@ -143,7 +143,8 @@ The same agent serves all channels at once — deploy to one now, add more later
 | `400` missing `providerSettings` | Field omitted | Required — send `{}` to accept defaults |
 | `409` code `AgentLimitExceeded` | Organization at its agent cap (100 by default) | Delete unused agents ([[manage-agents]]) or ask Napster to raise the org's limit |
 | Agent ignores attached tool | Tool ID not in `functions` | Add the ID; creating a tool does not auto-attach it ([[create-tool]]) |
-| Knowledge not used | Wrong/empty `knowledgeBaseId` | One collection per session; create collections with `provider: "azureOpenAI"` — they work on Realtime and Cascade ([[add-knowledge]]) |
+| Knowledge not used | Wrong or empty `knowledgeBaseIds` | Attach the collection IDs; create collections with `provider: "azureOpenAI"` — they work on Realtime and Cascade ([[add-knowledge]]) |
+| `400` `KnowledgeBaseNotFound` / `ProviderMismatch` on `knowledgeBaseIds` | An unknown collection ID, or collections with different providers | Check the IDs; attach collections that share one `provider` ([[add-knowledge]]) |
 | `400` on `faqCollections` "At most 1 FAQ collection can be attached." | More than one FAQ collection ID | Merge the pairs into one collection (max 50 pairs) |
 | Agent won't switch language | `language` was set | Setting `language` locks it; omit to allow switching |
 

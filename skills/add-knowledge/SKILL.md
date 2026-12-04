@@ -45,7 +45,7 @@ Supported types and limits:
 | `.doc` | 10 MB | | `.png` | 10 MB |
 | `.jpeg` | 10 MB | | | |
 
-A collection holds up to **30 files**. When it's full, delete files you no longer need or merge related documents before uploading. Because a session uses only one collection (see below), splitting content across several collections does **not** raise the effective limit for a single agent — consolidate instead.
+A collection holds up to **30 files**. When it's full, delete files you no longer need, merge related documents, or start another collection: an agent can search up to 5 collections (see below).
 
 ### 3. (Optional) Override the file summary
 
@@ -120,10 +120,18 @@ Pass the IDs when creating or updating the agent ([[create-agent]]):
 curl -X PATCH https://napster-api.napster.com/public/agents/agent_abc123 \
   -H "X-Api-Key: $NAPSTER_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{ "knowledgeBaseId": "kb_abc123", "faqCollections": ["faq_abc123"] }'
+  -d '{ "knowledgeBaseIds": ["kb_abc123", "kb_def456"], "faqCollections": ["faq_abc123"] }'
 ```
 
-`faqCollections` takes an array with **one** ID. Passing more returns `400` ("At most 1 FAQ collection can be attached."), on agents, channel configs, and connections alike. `knowledgeBaseId` is also a single collection. To cover more topics, add the pairs to the same FAQ collection.
+The agent searches every collection in `knowledgeBaseIds`. The list must follow these rules, or the request fails with `400`:
+
+- At most 5 IDs, with no duplicates or empty IDs.
+- Every collection exists. An unknown ID returns `KnowledgeBaseNotFound`.
+- Every collection has the same `provider`. Mixing providers returns `ProviderMismatch`.
+
+Updating `knowledgeBaseIds` replaces the whole list; `[]` detaches every collection. `knowledgeBaseId`, which takes a single ID, is deprecated but still accepted. If you send both, `knowledgeBaseIds` wins.
+
+`faqCollections` takes an array with **one** ID. Passing more returns `400` ("At most 1 FAQ collection can be attached."), on agents, channel configs, and connections alike. To cover more topics, add the pairs to the same FAQ collection.
 
 ## When to use which
 
@@ -140,7 +148,8 @@ curl -X PATCH https://napster-api.napster.com/public/agents/agent_abc123 \
 |---|---|---|
 | File never processes | URL not publicly reachable | Host on public HTTPS |
 | Upload rejected | Unsupported type or over size limit | Check the table above |
-| `400 KnowledgeBaseFileLimitReached` | Collection is at the 30-file limit | Delete unused files or merge documents |
+| `400 KnowledgeBaseFileLimitReached` | Collection is at the 30-file limit | Delete unused files, merge documents, or attach another collection |
+| `400 KnowledgeBaseNotFound` / `ProviderMismatch` | An unknown ID in `knowledgeBaseIds`, or collections with different providers | Check the IDs; attach collections that share one `provider` |
 | `400 FaqLimitExceeded` | Creating a collection or adding pairs past 50 | Trim or merge pairs; the limit is per collection |
 | `400` on `faqCollections` | More than one FAQ collection attached | Attach one; merge pairs into it |
 

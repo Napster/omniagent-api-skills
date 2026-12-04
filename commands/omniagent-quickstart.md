@@ -50,7 +50,7 @@ If the capability already exists as a service — a vendor's MCP server, or the 
 
 ## Step 7 — Knowledge (optional)
 
-Ask whether the agent should answer from their documents or curated FAQs. If yes, use the [[add-knowledge]] skill, then attach `knowledgeBaseId` / `faqCollections` to the agent from Step 5 with a `PATCH` ([[manage-agents]]). If no, skip.
+Ask whether the agent should answer from their documents or curated FAQs. If yes, use the [[add-knowledge]] skill, then attach `knowledgeBaseIds` / `faqCollections` to the agent from Step 5 with a `PATCH` ([[manage-agents]]). If no, skip.
 
 ## Step 8 — Deploy (use the Step 1 scope)
 

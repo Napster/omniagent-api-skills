@@ -57,7 +57,7 @@ requests.put(
 | `initialSpeech` | How the agent opens with each visitor (an instruction, not a verbatim line). |
 | `functions` | Use different tools on the kiosk than on other channels. |
 | `faqCollections` | Use a different FAQ collection on the kiosk (at most one ID). |
-| `knowledgeBaseId` | Use a different knowledge base on the kiosk. |
+| `knowledgeBaseIds` | Use different knowledge collections on the kiosk (up to 5). |
 | `providerSettings` | Override temperature, turn detection, and noise reduction for the room. |
 | `useWebSearch` | Enable or disable web search on the kiosk. |
 | `idleTimeoutSeconds` | How long to wait before ending an inactive conversation and resetting for the next visitor — core to walk-up use. |
@@ -95,7 +95,7 @@ You can't drive the physical Station yourself — hand the in-person check to th
 |---|---|---|
 | Experience screen blank | `url` not publicly reachable, or experience not deployed to the Station | Host the experience on public HTTPS; deploy it with the Napster team |
 | Nothing happens on the Station | Station not paired to this agent | Pairing is done with Napster — confirm the Station is bound to the right agent |
-| Agent behaves like other channels | No kiosk overrides set | Add `functions`/`faqCollections`/`knowledgeBaseId`/`providerSettings` to tailor the kiosk |
+| Agent behaves like other channels | No kiosk overrides set | Add `functions`/`faqCollections`/`knowledgeBaseIds`/`providerSettings` to tailor the kiosk |
 
 ## Next steps
 
