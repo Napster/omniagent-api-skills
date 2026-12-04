@@ -178,15 +178,17 @@ curl -X POST https://napster-api.napster.com/public/sip-connections/sipconn_abc1
 ```
 
 - **`lifecycleStatus`** — the listener: `Pending` → `Running` (also `Failed`, `Error`, `Unknown`).
-- **`sipStatus`** — registration with your provider once running: `registering` → `online` (`calling` during a live call).
+- **`sipStatus`** — registration with your provider once running: `registering` → `online`. `registrationFailed` means your provider refused the registration (the listener keeps retrying); `dialing` means an outbound call hasn't been answered yet; `calling` means a call is in progress.
 
-When `lifecycleStatus` is `Running` and `sipStatus` is `online`, calls to your number are answered. If it stays on `registering`, pull the error log:
+When `lifecycleStatus` is `Running` and `sipStatus` is `online`, calls to your number are answered. If it's `registrationFailed`, or stays on `registering`, pull the error log:
 
 ```bash
 curl https://napster-api.napster.com/public/sip-connections/sipconn_abc123/errors \
   -H "X-Api-Key: $NAPSTER_API_KEY"
-# [{ "timestamp": "...", "message": "SIP registration failed: 401 Unauthorized", "code": 401 }]
+# [{ "timestamp": "2025-03-10T12:00:05.482913+00:00", "message": "SIP registration refused: authentication failed (status 401). Check the username and password.", "code": 401 }]
 ```
+
+A `401`, `403`, or `407` means your provider rejected the credentials: check `settings.username` and `settings.password`. Any other `4xx` is a refusal for the provider's own reason, logged as `SIP REGISTER rejected by server: status <code>`. If `sipStatus` stays on `registering` with no errors, check that the server and port are reachable and that `settings.transport` matches what your provider expects.
 
 ### Outbound calls (SIP only)
 
@@ -249,7 +251,8 @@ To pass the caller's context to the person who picks up, the developer can subsc
 |---|---|---|
 | (VoIP) Number rings but agent doesn't answer | Webhook not set, or set on the wrong number | Set `voipEndpoint` as the "A call comes in" webhook for that number in Twilio |
 | (SIP) Connection creation rejected | SIP quota is 0 (the default) | Request capacity: `POST /public/quota-requests` with `quotaType: "sipPods"` (step 0) |
-| (SIP) `sipStatus` stuck on `registering` | Bad credentials / wrong transport | Check `/errors`; `401` = credentials; verify server/domain/transport |
+| (SIP) `sipStatus` is `registrationFailed` | Provider refused the registration | Check `/errors`; `401` / `403` / `407` = credentials; another `4xx` = refused by the provider |
+| (SIP) `sipStatus` stuck on `registering`, no errors | Server unreachable or wrong transport | Verify server, port, and `settings.transport` |
 | (SIP) `lifecycleStatus: Failed` | Listener couldn't start | Read `status.message`; recheck `settings` |
 | (SIP) Calls ring but agent doesn't answer | Number not routed to the trunk | Fix provider-side routing to the SIP endpoint |
 | (SIP) Agent never transfers | Handoff disabled or no `transferExtension` | Set `enabled: true` and `transferExtension` on the SIP channel config |
