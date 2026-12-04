@@ -57,7 +57,7 @@ curl -X POST https://napster-api.napster.com/public/agents/agent_abc123/connecti
   }'
 ```
 
-- **`externalClientId`** enables cross-session **memory**, scoped to persona + client ID. Same ID + same persona recalls past conversations. Must match `^[A-Za-z0-9_-]{1,32}$` — hash UUIDs/emails down to that format. On SIP and VoIP calls you don't set it: the platform uses the caller's number, so callers get memory across calls automatically. Callers who hide their number share one memory.
+- **`externalClientId`** enables cross-session **memory**, scoped to persona + client ID. Same ID + same persona recalls past conversations. Must match `^[A-Za-z0-9_-]{1,32}$` — hash UUIDs/emails down to that format. On SIP and VoIP calls you don't set it: the platform uses the caller's number, so callers get memory across calls automatically. Callers whose ID isn't a phone number or extension, such as a hidden or masked number, get no memory ([[deploy-phone]]).
 - **`externalClientProfile`** is free-form structured context the agent can use to personalize (name, plan, company, …).
 - **`initialSpeech`** tells the agent how to open the session before the user speaks — an *instruction* it follows in its own voice, not a verbatim line to read. This is the server-side alternative to the greeting nudge below. You can set it in three places, and the most specific one wins; the values aren't combined: the connection (this session only), the channel config (`PUT /public/agents/{id}/channels/{type}`, every session on that channel), and the agent (`POST`/`PATCH /public/agents`, every session on every channel, including inbound SIP and VoIP calls). Up to 4,000 characters; `""` clears it.
 - **`tags`** label the session for filtering in [[monitor-sessions]].
