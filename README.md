@@ -155,20 +155,22 @@ Third-party marketplaces don't auto-update by default in Claude Code. To turn on
 
 #### Claude (browser and desktop chat product)
 
-For the browser version (claude.ai) and the Mac/Windows desktop app, you need to download the plugin manually first.
+1. Open your plugins. In claude.ai or Claude Desktop, open **Customize** in the left sidebar and select **Plugins**. In the browser, you can also go straight to [claude.ai/customize/plugins](https://claude.ai/customize/plugins).
 
-1. **Download the plugin.** Go to the [Napster API Skills repo](https://github.com/Napster/omniagent-api-skills), click the green **Code** button, and select **Download ZIP**. Save the file to your machine.
+2. Add the Napster marketplace:
 
-    A plugin installed from a ZIP **doesn't update**. To get a newer version, download the ZIP again and upload it.
+    1. Select **Add**, then **Add marketplace**.
+    2. Enter `Napster/omniagent-api-skills`. The full URL, `https://github.com/Napster/omniagent-api-skills`, also works.
+    3. To update the plugin automatically, toggle **Sync automatically** on.
+    4. Click **Sync**. You'll see **Marketplace added**.
 
-2. **Install the plugin.**
+    > In the browser, **Sync automatically** needs the Claude GitHub App on your GitHub account. If prompted, install it with access to any of your repositories.
 
-    Open Claude Desktop or [claude.ai](https://claude.ai/) and take the following steps:
+3. Add the plugin. Find **Napster API** in your plugins list. Open it and select **Add**.
 
-    1. In the search bar, enter `plugins`, then click **Plugins** in the results.
-    2. Click the **+ Add** button to add a plugin, then choose **Upload plugin**.
-    3. Select the ZIP file you downloaded in Step 1.
-    4. Once uploaded, open the **Connectors** tab — you'll see **developers.napster.com** (the docs MCP server). Click **Connect**.
+4. Connect the docs server. Open the plugin, go to its **Connectors** tab, and connect **developers.napster.com**. The skills load without it, but they look up API details in the live docs, so connect it before you start building.
+
+5. Try it. In a new chat, type `/`, then `napster`, to see the skills. Or describe what you want, such as "make a digital twin of me that can answer questions on my site," and Claude picks the right skills.
 
 ### What you get
 
