@@ -54,7 +54,7 @@ requests.put(
 |---|---|
 | `theme` | The name of the experience that runs on the Station's main screen. |
 | `url` | The hosted URL of that experience. |
-| `initialSpeech` | How the agent opens with each visitor (an instruction, not a verbatim line). |
+| `initialSpeech` | How the agent opens with each visitor (an instruction, not a verbatim line). Overrides the agent's `initialSpeech`. |
 | `functions` | Use different tools on the kiosk than on other channels. |
 | `faqCollections` | Use a different FAQ collection on the kiosk (at most one ID). |
 | `knowledgeBaseIds` | Use different knowledge collections on the kiosk (up to 5). |

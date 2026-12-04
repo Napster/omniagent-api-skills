@@ -30,6 +30,7 @@ curl -X POST https://napster-api.napster.com/public/agents \
     "voiceId": "alloy",
     "modelConfigId": "mc_abc123",
     "language": "en",
+    "initialSpeech": "Greet the customer warmly, introduce yourself as Acme Support, and ask what they need help with.",
     "functions": ["fn_abc123"],
     "faqCollections": ["faq_abc123"],
     "knowledgeBaseIds": ["kb_abc123"],
@@ -93,6 +94,7 @@ print(res.json()["id"])  # agent_…
 | `providerSettings` | object | Yes | Model and audio settings (below). Can be `{}` to accept defaults. |
 | `name` | string | Yes | A label for the agent. |
 | `language` | string | No | ISO 639-1 code (e.g. `en`, `es`, `fr`). A plain name like `"English"` is rejected with a `400`. If set, the agent stays in that language. If omitted, defaults to English but can switch on request. |
+| `initialSpeech` | string | No | How the agent opens every session, before the user speaks: an instruction it follows in its own words, not a verbatim line. Up to 4,000 characters; `""` clears it. Applies on every channel, including inbound SIP and VoIP calls. An `initialSpeech` on a channel config overrides it for that channel, and one on a connection overrides both for that session. See [[session-runtime]]. |
 | `functions` | string[] | No | Tool IDs to attach. See [[create-tool]]. |
 | `mcp` | object | No | Tools from remote MCP servers: `{ "servers": [...], "connectors": [...] }`. See [[add-mcp-servers]]. |
 | `faqCollections` | string[] | No | The ID of **one** FAQ collection — more than one returns `400` ("At most 1 FAQ collection can be attached."). See [[add-knowledge]]. |

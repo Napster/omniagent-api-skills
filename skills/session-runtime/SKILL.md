@@ -42,7 +42,7 @@ The rest of this skill covers, in order: per-session configuration set at connec
 
 ## Per-session configuration
 
-Set these on the connection call (`POST /public/agents/{agentId}/connections`), not on the agent:
+Set these on the connection call (`POST /public/agents/{agentId}/connections`):
 
 ```bash
 curl -X POST https://napster-api.napster.com/public/agents/agent_abc123/connections \
@@ -59,7 +59,7 @@ curl -X POST https://napster-api.napster.com/public/agents/agent_abc123/connecti
 
 - **`externalClientId`** enables cross-session **memory**, scoped to persona + client ID. Same ID + same persona recalls past conversations. Must match `^[A-Za-z0-9_-]{1,32}$` — hash UUIDs/emails down to that format. On SIP and VoIP calls you don't set it: the platform uses the caller's number, so callers get memory across calls automatically. Callers who hide their number share one memory.
 - **`externalClientProfile`** is free-form structured context the agent can use to personalize (name, plan, company, …).
-- **`initialSpeech`** tells the agent how to open the session before the user speaks — an *instruction* it follows in its own voice, not a verbatim line to read. This is the server-side alternative to the greeting nudge below. It's also settable on the channel config (`PUT /public/agents/{id}/channels/{type}`) to default it for every session on a channel.
+- **`initialSpeech`** tells the agent how to open the session before the user speaks — an *instruction* it follows in its own voice, not a verbatim line to read. This is the server-side alternative to the greeting nudge below. You can set it in three places, and the most specific one wins; the values aren't combined: the connection (this session only), the channel config (`PUT /public/agents/{id}/channels/{type}`, every session on that channel), and the agent (`POST`/`PATCH /public/agents`, every session on every channel, including inbound SIP and VoIP calls). Up to 4,000 characters; `""` clears it.
 - **`tags`** label the session for filtering in [[monitor-sessions]].
 
 ## Server events
@@ -176,7 +176,7 @@ instance.sendCommand({ type: "talk", data: { talkId: "intro-1", text: "Welcome t
 
 ## The greeting nudge
 
-The agent doesn't always auto-greet on connect. Two ways to get a clean opening: set `initialSpeech` on the connection (above) so the server opens the conversation, or — for full client-side control of timing — force it once the session is ready. On WebRTC, do this in `onAvatarReady` when `isReady` is `true`: it fires once per session, as soon as the session is live (under deferred video, that's on the audio, before the video appears). With the Web SDK's launcher, each session the visitor starts fires it again. Commands sent before it are dropped. If you key off `avatar_state_changed: ready` instead, LATCH it — with `videoPolicy: "deferred"` the session emits `ready` twice (audio first, then video), and an unlatched handler greets twice:
+The agent doesn't always auto-greet on connect. Two ways to get a clean opening: set `initialSpeech` on the agent, channel config, or connection (above) so the server opens the conversation, or — for full client-side control of timing — force it once the session is ready. On WebRTC, do this in `onAvatarReady` when `isReady` is `true`: it fires once per session, as soon as the session is live (under deferred video, that's on the audio, before the video appears). With the Web SDK's launcher, each session the visitor starts fires it again. Commands sent before it are dropped. If you key off `avatar_state_changed: ready` instead, LATCH it — with `videoPolicy: "deferred"` the session emits `ready` twice (audio first, then video), and an unlatched handler greets twice:
 
 ```js
 instance.sendCommand({

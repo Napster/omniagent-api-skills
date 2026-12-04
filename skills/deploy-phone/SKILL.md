@@ -199,7 +199,7 @@ curl -X POST https://napster-api.napster.com/public/sip-connections/sipconn_abc1
 # { "status": "dialing" }
 ```
 
-`destination` is required — `+` followed by 7–15 digits, or up to 15 digits; digits only (no spaces, `*`/`#` codes, or SIP URIs). `initialSpeech` (optional) is what the agent says the moment the call is answered — without it, the agent opens with its default greeting behavior. The call lands in sessions ([[monitor-sessions]]) with `direction: "outbound"`; an unanswered call is `failed` with `closeReason` `no_answer` or `rejected`. VoIP remains inbound-only.
+`destination` is required — `+` followed by 7–15 digits, or up to 15 digits; digits only (no spaces, `*`/`#` codes, or SIP URIs). `initialSpeech` (optional) tells the agent how to open once the call is answered — an instruction it follows in its own words. It overrides the agent's and the SIP channel config's `initialSpeech` for this call; without any, the agent opens with its default greeting behavior. The call lands in sessions ([[monitor-sessions]]) with `direction: "outbound"`; an unanswered call is `failed` with `closeReason` `no_answer` or `rejected`. VoIP remains inbound-only.
 
 ### Managing SIP connections
 
