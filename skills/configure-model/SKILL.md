@@ -164,7 +164,7 @@ Gated: the developer requests access at https://help.napster.com. Always `userPr
 
 Before the first session works, in Azure and Foundry:
 
-1. Assign the **Foundry User** role to the **Napster.API** application on the Foundry resource (Azure Portal → **Access control (IAM)** → **Add role assignment**). Without it, sessions fail with Azure `401`. A new assignment can take a few minutes.
+1. Assign the **Foundry User** role to the **Napster.API** application on the Foundry resource (Azure Portal → **Access control (IAM)** → **Add role assignment**). Without it, sessions fail to start with `provider_connection_aborted` and `invalid_credentials`. A new assignment can take a few minutes.
 2. The Foundry agent must have **Interaction type** **Text** with **Voice mode** on, saved.
 
 The model, tools, knowledge, and voice come from the Foundry agent: tools defined on the Napster API aren't used, `set_settings` isn't supported, and digital twins and the SIP / VoIP channels aren't supported. To pick up changes to the Foundry agent, save a new version there and update `agentVersion`. Full walkthrough: docs `fetch-page` slug `guides/microsoft-foundry-agent`.
