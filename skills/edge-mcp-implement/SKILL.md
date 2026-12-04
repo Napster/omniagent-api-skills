@@ -600,10 +600,10 @@ The checks:
    await document.modelContext.executeTool(tool, JSON.stringify({ productId: 'p1', qty: 1 }));
    ```
 
-   **Two contract quirks bite every consumer that reads these results — use these canonical one-liners instead of re-inventing a parse each time.** `getTools()` returns each tool's `inputSchema` as a JSON **string** (Chromium's native contract, matched by the polyfill), and `executeTool` resolves with the standard envelope as a JSON string. Parse and unwrap defensively:
+   **Two contract quirks bite every consumer that reads these results — use these canonical one-liners instead of re-inventing a parse each time.** Edge MCP's `getTools()` returns each tool's `inputSchema` as a JSON **string** (Chrome's native registry returns an object from Chrome 155), and `executeTool` resolves with the standard envelope as a JSON string. Parse and unwrap defensively:
 
    ```js
-   // inputSchema is a JSON string on the wire — parse before use; tolerate an object from foreign surfaces.
+   // Edge MCP returns inputSchema as a JSON string — parse before use; tolerate an object from Chrome's native registry.
    const schema = typeof tool.inputSchema === 'string' ? JSON.parse(tool.inputSchema) : (tool.inputSchema ?? {});
 
    // executeTool resolves with JSON.stringify({ content: [{ type, text }] }), or null if execute returned undefined.

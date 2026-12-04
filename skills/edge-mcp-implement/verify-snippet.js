@@ -36,7 +36,7 @@
     return;
   }
 
-  // getTools() returns inputSchema as a JSON string; parse defensively.
+  // Edge MCP's getTools() returns inputSchema as a JSON string (Chrome's native registry returns an object); parse defensively.
   const parseSchema = (s) => {
     if (!s) return {};
     if (typeof s === 'object') return s;
