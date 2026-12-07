@@ -128,7 +128,7 @@ The tool socket also **receives** `{"type": "function_call_timeout", "data": {"c
 
 At runtime the API injects your `prompt` into the system instruction next to the auto-generated function signature:
 
-```
+```text
 ## get_order_status(order_id)
 [your prompt here]
 ```

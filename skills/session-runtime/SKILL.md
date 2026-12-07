@@ -31,7 +31,7 @@ If the question is about getting a session **opened** (token, SDK init, panel), 
 
 ## How it fits with the deploy skills
 
-```
+```text
 [deploy-webrtc | deploy-websocket]   →   [session-runtime]   →   [monitor-sessions]
  open the session                       handle the live call    review afterward
  (token, SDK init, panel)               (events, commands,      (transcript, filters)
