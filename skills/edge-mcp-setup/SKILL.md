@@ -92,7 +92,7 @@ Write the note every time — it's just a file edit. No "do you have an API key?
 
 **Idempotent.** Wrap the note in fences so it can be found and replaced, never duplicated:
 
-```
+```text
 <!-- >>> edge-mcp keep-in-sync >>> -->
 …note…
 <!-- <<< edge-mcp keep-in-sync <<< -->
