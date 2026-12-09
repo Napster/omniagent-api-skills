@@ -27,7 +27,7 @@ The browser must never hold the API key. A server-side endpoint calls the API an
 
 ```ts
 // Example: an endpoint in the developer's own backend (Express shown).
-app.post("/api/token", async (req, res) => {
+app.post("/token", async (req, res) => {
   const r = await fetch(
     `https://napster-api.napster.com/public/agents/${process.env.AGENT_ID}/connections`,
     {
@@ -44,7 +44,7 @@ app.post("/api/token", async (req, res) => {
 
 ```python
 # FastAPI shown.
-@app.post("/api/token")
+@app.post("/token")
 async def token():
     r = requests.post(
         f"https://napster-api.napster.com/public/agents/{os.environ['AGENT_ID']}/connections",
@@ -138,7 +138,7 @@ import "@touchcastllc/napster-companion-api/styles";
 
 // Fetches a fresh token from your server endpoint. The SDK calls it right before it connects.
 async function getToken() {
-  const res = await fetch("/api/token", { method: "POST" });
+  const res = await fetch("/token", { method: "POST" });
   if (!res.ok) throw new Error(`Token request failed: ${res.status}`);
   const { token } = await res.json();
   return token;
