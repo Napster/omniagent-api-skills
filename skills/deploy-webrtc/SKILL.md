@@ -86,8 +86,6 @@ import "@touchcastllc/napster-companion-api/styles";
 
 `@reduxjs/toolkit` is a peer dependency, so install it alongside.
 
-The SDK can also load two optional packages, `@tensorflow/tfjs` and `@tensorflow-models/face-landmarks-detection`. You don't need to install them. esbuild and Angular's builder fail the build when they can't resolve them, so mark both as external there. With esbuild, pass `--external:@tensorflow/tfjs --external:@tensorflow-models/face-landmarks-detection`. With Angular, list both under `externalDependencies` in the build options in `angular.json`.
-
 For a plain HTML project with **no** bundler, load the standalone build from the CDN. The stylesheet is bundled in, so there's no separate CSS file:
 
 ```html
