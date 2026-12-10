@@ -58,7 +58,7 @@ import WebSocket from "ws";
 const ws = new WebSocket(url);
 ws.on("open", () => console.log("connected"));
 ws.on("message", (data) => {
-  const event = JSON.parse(data);
+  const event = JSON.parse(data.toString());
   // handle server events — see session-runtime
 });
 ```

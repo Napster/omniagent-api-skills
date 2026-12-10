@@ -43,7 +43,7 @@ It has the identical side effect as the import (polyfill + resource extension), 
 
 The default layout mirrors the two-sided distinction at the core of the integration (what the agent can DO vs what the agent can SEE):
 
-```
+```text
 src/edge-mcp/
 ├── index.ts                ← imports the toolkit (installs the polyfill), then ./tools and ./resources
 ├── tools/                  ← one file per tool; each EXPORTS a descriptor (no registration inside)
@@ -76,9 +76,10 @@ Each tool gets its own file that **exports a descriptor and registers nothing**.
 
 ```ts
 // src/edge-mcp/tools/products-search.ts
+import type { ToolDescriptor } from '@napster-corp/edge-mcp';
 import { searchProducts } from '../../api/products';
 
-export const tool = {
+export const tool: ToolDescriptor = {
   name: 'products.search',
   description: 'Search the catalog and return matching products.',
   inputSchema: {
@@ -96,9 +97,10 @@ export const tool = {
 
 ```ts
 // src/edge-mcp/tools/cart-add.ts
+import type { ToolDescriptor } from '@napster-corp/edge-mcp';
 import { cartStore } from '../../features/cart/store';
 
-export const tool = {
+export const tool: ToolDescriptor = {
   name: 'cart.add',
   description: 'Add a product to the cart.',
   inputSchema: {
@@ -222,11 +224,13 @@ import '~/edge-mcp';
 
 One tool per operation in the approved plan, no more. Every tool MUST declare a `description` (the agent reads it to decide WHEN to invoke) and an `inputSchema` (the agent reads it to decide WHAT arguments to send). A tool with no arguments still declares an explicit empty schema (`{ type: 'object', properties: {} }`); a registration missing either field is malformed.
 
-> **Examples here show the API shape.** In actual code, each tool is its own file under `src/edge-mcp/tools/` that `export const tool = { … }`, and `tools/index.ts` registers them all via `document.modelContext.registerTool(...)`; every `registerResource(...)` lives in `src/edge-mcp/resources.ts`. The snippets below show the descriptor body — mentally place each in its own `tools/<name>.ts` file and add its import line to the registrar.
+> **Examples here show the API shape.** In actual code, each tool is its own file under `src/edge-mcp/tools/` that `export const tool: ToolDescriptor = { … }` (the type comes from `@napster-corp/edge-mcp` and types `execute`'s input), and `tools/index.ts` registers them all via `document.modelContext.registerTool(...)`; every `registerResource(...)` lives in `src/edge-mcp/resources.ts`. The snippets below show the descriptor body — mentally place each in its own `tools/<name>.ts` file and add its import line to the registrar.
 
 ```ts
 // src/edge-mcp/tools/products-search.ts
-export const tool = {
+import type { ToolDescriptor } from '@napster-corp/edge-mcp';
+
+export const tool: ToolDescriptor = {
   name: 'products.search',
   description: 'Search the catalog and return matching products.',  // the planner reads this
   inputSchema: {                                                    // REQUIRED — the contract
@@ -260,7 +264,7 @@ A tool returns the standard WebMCP result shape: `{ content: [{ type: 'text', te
 
 **When the result can't be returned inline** — the operation redirects or renders asynchronously and the data arrives out-of-band — return a short status in `content` that tells the agent what's happening and where the result will appear, so it narrates ("let me pull those up…") and waits, instead of reading the ack as "nothing found":
 
-```ts
+```ts typecheck="skip: one method of a tool object"
 async execute(params) {
   showSearchResults(params);   // navigates / renders asynchronously
   return {
@@ -300,9 +304,10 @@ export function navigate(slug: string): void {
 
 ```ts
 // src/edge-mcp/tools/docs-open-page.ts
+import type { ToolDescriptor } from '@napster-corp/edge-mcp';
 import { navigate } from '../handles';
 
-export const tool = {
+export const tool: ToolDescriptor = {
   name: 'docs.openPage',
   description: 'Navigate to a documentation page by slug.',
   inputSchema: {
@@ -372,7 +377,9 @@ Two gotchas specific to this stack:
 
 ```ts
 // src/edge-mcp/tools/docs-search.ts
-export const tool = {
+import type { ToolDescriptor } from '@napster-corp/edge-mcp';
+
+export const tool: ToolDescriptor = {
   name: 'docs.search',
   description: 'Search the documentation by query.',
   inputSchema: {
@@ -406,8 +413,8 @@ export const SlugArgs = {
 
 // then in each tool file:
 // import { SlugArgs } from './_schemas';
-// export const tool = { name: 'docs.openPage', inputSchema: SlugArgs, ... };
-// export const tool = { name: 'docs.copyPrompt', inputSchema: SlugArgs, ... };
+// export const tool: ToolDescriptor = { name: 'docs.openPage', inputSchema: SlugArgs, ... };
+// export const tool: ToolDescriptor = { name: 'docs.copyPrompt', inputSchema: SlugArgs, ... };
 ```
 
 ## 3. Resources — the eyes
@@ -471,7 +478,9 @@ Three additional hints, set per the plan:
 
 ```ts
 // src/edge-mcp/tools/checkout-place-order.ts
-export const tool = {
+import type { ToolDescriptor } from '@napster-corp/edge-mcp';
+
+export const tool: ToolDescriptor = {
   name: 'checkout.placeOrder',
   description: 'Place the order for the current cart.',
   inputSchema: { type: 'object', properties: {} },
@@ -492,7 +501,9 @@ If the endpoint has no such parameter, leave `idempotentHint: false` and say so 
 
 ```ts
 // src/edge-mcp/tools/orders-cancel.ts
-export const tool = {
+import type { ToolDescriptor } from '@napster-corp/edge-mcp';
+
+export const tool: ToolDescriptor = {
   name: 'orders.cancel',
   description: 'Cancel an open order before it ships.',
   inputSchema: {
@@ -522,12 +533,13 @@ If the app uses a runtime schema library like Zod, make each tool **type-linked*
 
 ```ts
 import { z } from 'zod';
+import type { ToolDescriptor } from '@napster-corp/edge-mcp';
 import { searchProducts } from '@/lib/catalog'; // the REAL function, typed — a rename breaks this line
 
 const SearchArgs = z.object({ query: z.string().min(1), maxPrice: z.number().optional() });
 
 // src/edge-mcp/tools/products-search.ts — exported as data (unit-testable without a live modelContext)
-export const tool = {
+export const tool: ToolDescriptor = {
   name: 'products.search',
   description: 'Search the catalog and return matching products.',
   inputSchema: z.toJSONSchema(SearchArgs) as Record<string, unknown>, // zod 4 native; the agent's schema is DERIVED
@@ -548,7 +560,9 @@ They still need a schema — an explicit empty one:
 
 ```ts
 // src/edge-mcp/tools/cart-clear.ts
-export const tool = {
+import type { ToolDescriptor } from '@napster-corp/edge-mcp';
+
+export const tool: ToolDescriptor = {
   name: 'cart.clear',
   description: 'Empty the cart.',
   inputSchema: { type: 'object', properties: {} },

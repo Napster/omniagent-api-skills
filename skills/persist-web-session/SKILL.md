@@ -46,7 +46,7 @@ Some destinations must leave the frame (a real top-level navigation that ends th
 - **Links to other domains break out by default** — automatic, no configuration; that covers other sites and your own subdomains alike, and an `http://` link on an `https://` site counts as another domain. The exception list is `persistence.include.domains`: domains explicitly allowed to load inside the frame so the session survives (e.g. a docs site you also run). An entry matches the host and its subdomains. The included site must permit framing (`X-Frame-Options`/`frame-ancestors`) — a blank frame is undetectable, so test every domain you add, and only add domains you control or have agreed with.
 - **Same-origin routes that shouldn't be framed** — auth pages, checkout, signout — go in `exclude.urls`:
 
-```js
+```js typecheck="config"
 persistence: {
   enabled: true,
   exclude: {
