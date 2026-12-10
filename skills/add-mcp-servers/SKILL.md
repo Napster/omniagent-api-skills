@@ -155,7 +155,7 @@ instance.sendCommand({
 
 The request ends with `action: "completed"`, carrying `result` (`approved` or `rejected`) and `source`: `client` when your app answered with `send_mcp_approval`, or `voice` when the user answered the agent out loud. Clear the prompt on `completed` even if your app never sent anything, since the user may have answered by voice. `server` and `tool` are present on every action.
 
-**15-second limit.** Unanswered requests are auto-rejected and you get `action: "cancelled"` (never a `completed`). Build the UI before setting `always` — the agent gives no spoken sign it is waiting. `send_mcp_approval` is not yet in the Web SDK's typed command union, so TypeScript needs a cast.
+**15-second limit.** Unanswered requests are auto-rejected and you get `action: "cancelled"` (never a `completed`). Build the UI before setting `always` — the agent gives no spoken sign it is waiting.
 
 Two more event types report activity. `mcp_tools` lists each server's tools at session start. On `action: "failed"`, `error` is a plain **string** naming the server (for example `"Failed to list tools for MCP server 'crm'"`) with no underlying cause — check the URL, `headers` and token. A failed server stays failed for the session. `mcp_call` tracks each invocation (`created`, then `completed` or `failed`, paired by `item_id`). All three arrive as `message_received` events, with the kind in `data.message.type` and the fields under `data.message` — `{ "event": "message_received", "data": { "message": { "type": "mcp_call", "action": "created", "item_id": "mcp_a1b2c3", "server": "gmail", "tool": "get_recent_emails", "content": "{\"top_k\": 3}" } } }`. Dispatch on `data.message.type`, not on `event`. See [[session-runtime]] § MCP events.
 

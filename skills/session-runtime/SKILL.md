@@ -125,6 +125,8 @@ See [[add-mcp-servers]].
 
 ## Client commands
 
+In TypeScript, the Web SDK's `sendCommand` takes the exported `DataChannelCommand` type, which checks each command's `data`, so the examples below compile as written.
+
 `send_message` — inject text as the user or as a system context update:
 
 ```js
@@ -154,8 +156,6 @@ instance.sendCommand({
 
 `set_settings` isn't supported on Microsoft Foundry. If the platform rejects a `set_settings` command (an invalid value, or one not supported on the channel), it applies none of the settings and sends an `error` event; the session continues.
 
-In TypeScript, the Web SDK's typed `set_settings` payload covers only `modality` and `inline_functions`. For `instructions`, `temperature` or `turn_detection`, cast the command, as in the `talk` example below.
-
 ```js
 instance.sendCommand({
   type: "set_settings",
@@ -171,8 +171,6 @@ instance.sendCommand({
 instance.sendCommand({ type: "talk", data: { talkId: "intro-1", text: "Welcome to Acme.", split: true } });
 ```
 
-`talk` isn't in the Web SDK's typed command union, so TypeScript needs a cast: `type Command = Parameters<NapsterCompanionApiInstance["sendCommand"]>[0];` then `instance.sendCommand({ … } as unknown as Command)`.
-
 `split` (default `true`) speaks the text sentence by sentence. Track each line with `talk_state_changed` where `talk_id === talkId`. Puppeteer agents can't use SIP or VoIP.
 
 `reset_inactivity_timeout` — restart the idle timer without sending the agent anything. Use it when the user is still there but quiet, for example reading a long answer or filling in a form:
@@ -181,7 +179,7 @@ instance.sendCommand({ type: "talk", data: { talkId: "intro-1", text: "Welcome t
 instance.sendCommand({ type: "reset_inactivity_timeout" });
 ```
 
-It takes no `data`. The idle timer and the 60/30/10 s warnings start over, and if a warning was already sent you receive `inactivity_timeout_reset`. The agent doesn't see the command, and nothing is added to the conversation. Like `talk`, it isn't in the Web SDK 2.0 typed command union, so TypeScript needs the same cast.
+It takes no `data`. The idle timer and the 60/30/10 s warnings start over, and if a warning was already sent you receive `inactivity_timeout_reset`. The agent doesn't see the command, and nothing is added to the conversation. The Web SDK sends it for you when the visitor clicks **I'm here** on its **Still there?** card, and while the avatar speaks.
 
 ## The greeting nudge
 
