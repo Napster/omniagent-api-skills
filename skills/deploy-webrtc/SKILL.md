@@ -93,7 +93,7 @@ For a plain HTML project with **no** bundler, load the standalone build from the
 <!-- global available as window.napsterCompanionApiSDK -->
 ```
 
-`@2` loads the latest 2.x release. Pin an exact version, such as `@2.0.0`, to control every update. Named exports such as `Position` aren't on the global, so pass their string values instead, such as `"bottom-right"`.
+`@2` loads the latest 2.x release. Pin an exact version, such as `@2.1.0`, to control every update. Named exports such as `Position` aren't on the global, so pass their string values instead, such as `"bottom-right"`.
 
 <Callout type="warn">
 Before writing SDK code, check the current init signature and option set against the docs — the Web SDK has its own docs section. Verify install/init/options at `fetch-page` slugs `sdks/web-sdk/installation`, `sdks/web-sdk/initialization`, and `sdks/web-sdk/configuration`, callbacks and errors at `sdks/web-sdk/events`, framework wiring at `sdks/web-sdk/framework-examples`, and event shapes at `deploying-your-omniagent/messaging/server-events`. Don't invent methods from memory.
