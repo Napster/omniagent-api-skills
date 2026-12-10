@@ -133,11 +133,11 @@ curl "https://napster-api.napster.com/public/sessions/sess_abc123/items?pageSize
       "message": { "role": "user", "text": "Where's my order ORD-7890?" } },
     { "type": "toolCall", "timestamp": 1710000011200,
       "toolCall": { "callId": "call_abc123", "toolType": "function", "name": "get_order_status",
-                    "server": null, "arguments": "{\"orderId\":\"ORD-7890\"}", "status": "completed" } },
+                    "arguments": "{\"orderId\":\"ORD-7890\"}", "status": "completed" } },
     { "type": "toolCallOutput", "timestamp": 1710000011650,
       "toolCallOutput": { "callId": "call_abc123", "toolType": "function", "name": "get_order_status",
-                          "server": null, "status": "completed",
-                          "output": "{\"status\":\"shipped\",\"eta\":\"Friday\"}", "error": null, "durationMs": 450 } }
+                          "status": "completed",
+                          "output": "{\"status\":\"shipped\",\"eta\":\"Friday\"}", "durationMs": 450 } }
   ],
   "filteredCount": 3, "totalCount": 3, "pageIndex": 0, "pageSize": 20
 }
@@ -145,8 +145,8 @@ curl "https://napster-api.napster.com/public/sessions/sess_abc123/items?pageSize
 
 - **`type`** is `message`, `toolCall` or `toolCallOutput`, and the item carries exactly one object of that name. **`timestamp` is in Unix milliseconds**, unlike the session's own timestamps and the transcript, which are in seconds.
 - **`message`**: `role` (`user`, `assistant` or `system`, lowercase here, unlike the transcript), `text`, and `interrupted: true` when the user cut the agent off.
-- **`toolCall`**: `callId` (the matching `toolCallOutput` has the same one), `toolType` (`function`, `mcp`, `mcpApproval`, `memory`, `knowledge`, `faq`, `webSearch`, `humanHandoff` or `other`; new values can be added, so accept any string), `name`, `server` (MCP only, otherwise `null`), `arguments` (a JSON string) and `status` (`completed`, `failed`, `timedOut`, `approved` or `rejected`; the last two record an MCP approval decision).
-- **`toolCallOutput`**: the same `callId`, `toolType`, `name`, `server` and `status`, plus `output`, `error` (`{ code, message }`) and `durationMs`.
+- **`toolCall`**: `callId` (the matching `toolCallOutput` has the same one), `toolType` (`function`, `mcp`, `mcpApproval`, `memory`, `knowledge`, `faq`, `webSearch`, `humanHandoff` or `other`; new values can be added, so accept any string), `name`, `server` (MCP only; left out for other tools), `arguments` (a JSON string) and `status` (`completed`, `failed`, `timedOut`, `approved` or `rejected`; the last two record an MCP approval decision).
+- **`toolCallOutput`**: the same `callId`, `toolType`, `name`, `server` and `status`, plus `output`, `error` (`{ code, message }`, only when the call failed) and `durationMs`.
 
 Filter with `type`, `toolType` and `status`, plus `pageIndex` / `pageSize` (defaults `0` and `10`). Repeat a parameter to match any of its values (`status=failed&status=timedOut`), or combine parameters (`toolType=mcp&status=failed`). A tool call and its output are filtered together. Filtering by `toolType` or `status` leaves out messages.
 
