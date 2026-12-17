@@ -127,28 +127,19 @@ curl https://napster-api.napster.com/public/companions/comp_abc123 \
   -H "X-Api-Key: $NAPSTER_API_KEY"
 ```
 
-The status moves through: `pending` → `generationCompleted` → `readyToUse` → `completed`. Generation can take several minutes (allow up to ~15). Catalog personas skip this — they are usable immediately.
+The status moves through: `pending` → `avatarGenerationCompleted` → `completed`, or ends at `failed` if generation fails. Generation can take several minutes (allow up to ~15). Catalog personas skip this — they are usable immediately.
 
-Two milestones matter:
-
-- **`readyToUse`** — the persona can be **used** (attach it to an agent and run sessions), but you **cannot edit it** yet.
-- **`completed`** — the persona is fully ready: you can use it **and edit it** (`PATCH` the description, headline, etc.).
-
-Poll until `readyToUse` if you only need to use the persona, or until `completed` if you also need to edit it. A quick poll loop (stops at `completed`):
+You can attach the persona to an agent right away, but everything else waits for **`completed`**: until then, opening a session returns `400 CompanionNotReady`, and editing or deleting the persona returns `400 CompanionNotCompleted`. A quick poll loop (stops at `completed` or `failed`):
 
 ```bash
 while :; do
   s=$(curl -s https://napster-api.napster.com/public/companions/comp_abc123 \
         -H "X-Api-Key: $NAPSTER_API_KEY" | python3 -c "import sys,json;print(json.load(sys.stdin).get('status',''))")
-  echo "status: $s"; [ "$s" = "completed" ] && break; sleep 20
+  echo "status: $s"; case "$s" in completed|failed) break;; esac; sleep 20
 done
 ```
 
-In production, prefer a webhook to polling. If the project has a webhook subscribed to `companion.updated`, it receives the companion on every status change (`generationCompleted`, `readyToUse`, `completed`). Act on `readyToUse` to attach it, or `completed` to edit it. See [[monitor-sessions]].
-
-<Callout type="warn">
-Don't block your whole flow on `completed` if you only need to use the persona — once it's `readyToUse` you can attach it to an agent and run sessions. Wait for `completed` only if you need to edit the persona.
-</Callout>
+In production, prefer a webhook to polling. If the project has a webhook subscribed to `companion.updated`, it receives the companion on every status change: `avatarGenerationCompleted`, then `completed`. Act on `completed`. See [[monitor-sessions]].
 
 ## Common errors
 

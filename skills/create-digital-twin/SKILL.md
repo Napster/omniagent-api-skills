@@ -83,7 +83,7 @@ All hosted URLs (`voiceUrl`, `videoUrl`, `pictureUrl`) must be **publicly reacha
 
 ## Status lifecycle
 
-Like a custom persona, a digital twin's avatar is generated asynchronously. Fetch it (`GET /public/companions/{companionId}`) and watch `status` move `pending` → `generationCompleted` → `readyToUse` → `completed`. v2 generation can take a while (allow up to several hours for video-based v2). Poll until `readyToUse` to attach it to an agent, or `completed` if you also need to edit it. (Same poll loop as [[create-persona]], or a `companion.updated` webhook; see [[monitor-sessions]].)
+Like a custom persona, a digital twin's avatar is generated asynchronously. Fetch it (`GET /public/companions/{companionId}`) and watch `status` until it's `completed`. v2 generation can take a while (allow up to several hours for video-based v2). You can attach the twin to an agent right away, but you can only open sessions with it, edit it, or delete it once it's `completed`. (Same poll loop as [[create-persona]], or a `companion.updated` webhook; see [[monitor-sessions]].)
 
 ## Common errors
 
@@ -95,7 +95,7 @@ Like a custom persona, a digital twin's avatar is generated asynchronously. Fetc
 | `400` on `ethnicity` | Unsupported value | Use a value from `/public/companions/ethnicities` |
 | Generation fails | A `voiceUrl`/`videoUrl`/`pictureUrl` isn't publicly reachable | Host on public HTTPS (CDN or object storage with public read) |
 | Poor lip sync on v2 | Weak reference video | Use 1–5 min of natural speech, head-and-shoulders, evenly lit, clear audio |
-| `400` when opening a connection, cloned voice not ready | Twin's voice clone still generating | Wait for the twin's status to reach `readyToUse`, then reconnect |
+| `400` when opening a connection, cloned voice not ready | Twin's voice clone still generating | Wait for the twin's status to reach `completed`, then reconnect |
 
 ## Next steps
 
