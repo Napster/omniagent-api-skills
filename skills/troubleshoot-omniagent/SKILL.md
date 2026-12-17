@@ -35,6 +35,7 @@ Prevention: [[setup-api-key]], [[deploy-webrtc]] (token pattern).
 | `400` on `ethnicity` | Unsupported value | Use a value from `/public/companions/ethnicities` |
 | Avatar looks wrong/distorted | Low-quality source image | Use a 16:9, well-lit image; person looking into the camera, waist up |
 | `400 CompanionNotReady` opening a session with a new custom persona | Still `pending` / `avatarGenerationCompleted` | Wait for `completed`, then reconnect |
+| v2 persona is `completed` but `versions` is `["v1"]`, and sessions look like v1 | v2 is generated after v1 and can take hours | Check the `v2` entry in `versionStates`: wait while it's `pending`; if it's `failed`, its `error.code` says why |
 | `400 CompanionNotCompleted` editing or deleting the persona | Still generating | Edits and deletes require `completed` |
 
 Prevention: [[create-persona]].

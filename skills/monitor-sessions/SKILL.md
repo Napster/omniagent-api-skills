@@ -181,7 +181,7 @@ A webhook `POST`s to the developer's server when a session starts or ends, when 
 | `session.closed` | A started session ended (sessions that fail before starting send nothing) |
 | `session.humanHandoff.started` | A SIP agent started transferring the call to a person. Sent as the transfer starts, so failed transfers send it too |
 | `companion.created` | A companion was created (`status: "pending"` while the avatar generates) |
-| `companion.updated` | A companion changed, including every generation `status` change: `avatarGenerationCompleted` → `completed` |
+| `companion.updated` | A companion changed, including every generation `status` change: `avatarGenerationCompleted` → `completed`. A v2 companion sends one more when its v2 avatar is ready (`v2` joins `versions`; `status` stays `completed`) |
 | `companion.deleted` | A companion was deleted (payload = the companion before deletion) |
 
 Companion events cover only companions the project owns, not the stock catalog.

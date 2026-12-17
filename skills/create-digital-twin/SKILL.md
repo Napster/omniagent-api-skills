@@ -83,7 +83,7 @@ All hosted URLs (`voiceUrl`, `videoUrl`, `pictureUrl`) must be **publicly reacha
 
 ## Status lifecycle
 
-Like a custom persona, a digital twin's avatar is generated asynchronously. Fetch it (`GET /public/companions/{companionId}`) and watch `status` until it's `completed`. v2 generation can take a while (allow up to several hours for video-based v2). You can attach the twin to an agent right away, but you can only open sessions with it, edit it, or delete it once it's `completed`. (Same poll loop as [[create-persona]], or a `companion.updated` webhook; see [[monitor-sessions]].)
+Like a custom persona, a digital twin's avatar is generated asynchronously. Fetch it (`GET /public/companions/{companionId}`) and watch `status` until it's `completed`. v2 generation can take a while (allow up to several hours for video-based v2), but a v2 twin reaches `completed` on v1 first and runs on v1 until v2 is ready; watch its `v2` entry in `versionStates` (see [[create-persona]], "v2 personas"). You can attach the twin to an agent right away, but you can only open sessions with it, edit it, or delete it once it's `completed`. (Same poll loop as [[create-persona]], or a `companion.updated` webhook; see [[monitor-sessions]].)
 
 ## Common errors
 
