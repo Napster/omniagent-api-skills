@@ -34,8 +34,8 @@ Prevention: [[setup-api-key]], [[deploy-webrtc]] (token pattern).
 | `400` creating a persona | Missing `description` | `description` is required |
 | `400` on `ethnicity` | Unsupported value | Use a value from `/public/companions/ethnicities` |
 | Avatar looks wrong/distorted | Low-quality source image | Use a 16:9, well-lit image; person looking into the camera, waist up |
-| Can't attach a new custom persona yet | Still `pending` / `generationCompleted` | Wait for `readyToUse` before using it in an agent |
-| Editing the persona is rejected | Persona only `readyToUse` | Edits require `completed`; `readyToUse` allows use but not edits |
+| `400 CompanionNotReady` opening a session with a new custom persona | Still `pending` / `avatarGenerationCompleted` | Wait for `completed`, then reconnect |
+| `400 CompanionNotCompleted` editing or deleting the persona | Still generating | Edits and deletes require `completed` |
 
 Prevention: [[create-persona]].
 
