@@ -54,7 +54,7 @@ curl -X POST https://napster-api.napster.com/public/mcp-servers \
 <!-- request="POST /public/mcp-servers" -->
 | Field | Required | Notes |
 |---|---|---|
-| `id` | Yes | **You choose it** — not generated. `^[a-zA-Z0-9_-]+$`, max 48 chars, unique per project. Cannot be changed later |
+| `id` | Yes | **You choose it** — not generated. `^[a-zA-Z0-9_-]+$`, max 48 chars, unique per project, and can't match a custom tool's name. Cannot be changed later |
 | `url` | Yes | Must be `https://` |
 | `headers` | No | Sent on every request. The static-credential channel |
 | `allowedTools` | No | Allowlist. **Omit and the agent can call every tool the server exposes**, including writes and deletes |
@@ -175,7 +175,7 @@ Connectors never appear in `GET /public/mcp-servers`; that lists only servers yo
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| `409 McpServerAlreadyExists` | That `id` is taken in this project | Pick another, or `PUT` to update |
+| `409 McpServerAlreadyExists` | That `id` is taken in this project by an MCP server or custom tool | Pick another, or, if it's one of your MCP servers, `PUT` to update it |
 | `400` validation error on `id` / `url` | `id` missing or malformed (`^[a-zA-Z0-9_-]+$`, 48 characters max), or `url` missing or not `https://` | Fix the field |
 | `400 McpServerValidationFailed` | The platform rejected the server definition | Read the error details, fix, retry |
 | `400 McpServerNotFound` on attach | ID does not exist | For `mcp.servers` it must be registered in your project; for `mcp.connectors` it must be one of the eight platform IDs |
