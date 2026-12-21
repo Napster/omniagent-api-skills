@@ -202,7 +202,7 @@ curl -X POST https://napster-api.napster.com/public/sip-connections/sipconn_abc1
 # { "status": "dialing" }
 ```
 
-`destination` is required — `+` followed by 7–15 digits, or up to 15 digits; digits only (no spaces, `*`/`#` codes, or SIP URIs). `initialSpeech` (optional) is how the agent opens the call once it's answered — instructions it follows in its own words, not a line it reads out. Without it, the agent opens with its default greeting behavior. The call lands in sessions ([[monitor-sessions]]) with `direction: "outbound"`; an unanswered call is `failed` with `closeReason` `no_answer` or `rejected`. VoIP remains inbound-only.
+`destination` is required — `+` followed by 7–15 digits (the first not `0`), or up to 15 digits; digits only (no spaces, `*`/`#` codes, or SIP URIs). `initialSpeech` (optional) is how the agent opens the call once it's answered — instructions it follows in its own words, not a line it reads out. Without it, the agent opens with its default greeting behavior. The call lands in sessions ([[monitor-sessions]]) with `direction: "outbound"`; an unanswered call is `failed` with `closeReason` `no_answer` or `rejected`. A connection carries one call at a time: while it's on a call or dialing out, incoming calls get `486 Busy Here` (logged in `/errors`) and `POST .../call` returns `400 SipCallAlreadyInProgress`. VoIP remains inbound-only.
 
 ### Managing SIP connections
 
