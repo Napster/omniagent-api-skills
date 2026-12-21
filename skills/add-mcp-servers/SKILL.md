@@ -167,7 +167,7 @@ curl https://napster-api.napster.com/public/mcp-servers/inventory -H "X-Api-Key:
 curl -X DELETE https://napster-api.napster.com/public/mcp-servers/inventory -H "X-Api-Key: $NAPSTER_API_KEY"
 ```
 
-Updates use `PUT` and **replace the whole server** — omitted fields revert to defaults (`requireApproval` → `never`, `headers` cleared). Read it first, change what you need, send the whole object back.
+Updates use `PUT` and **replace the whole server**, and `url` is required. Omitted fields revert to defaults: `requireApproval` → `never`, `authorizationRequired` → `false`, and `headers`, `allowedTools`, `description`, and `tags` are removed. Read it first, change what you need, send the whole object back.
 
 Connectors never appear in `GET /public/mcp-servers`; that lists only servers you registered.
 
