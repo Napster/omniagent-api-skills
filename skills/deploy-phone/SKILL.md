@@ -198,11 +198,11 @@ Once a SIP connection is registered (`sipStatus: online`), the agent can dial ou
 ```bash
 curl -X POST https://napster-api.napster.com/public/sip-connections/sipconn_abc123/call \
   -H "X-Api-Key: $NAPSTER_API_KEY" -H "Content-Type: application/json" \
-  -d '{ "destination": "15551234567", "initialSpeech": "Hi, this is Ava from Acme — calling about your order." }'
+  -d '{ "destination": "15551234567", "initialSpeech": "Introduce yourself as Ava from Acme and explain that you'\''re calling about their recent order." }'
 # { "status": "dialing" }
 ```
 
-`destination` is required — `+` followed by 7–15 digits, or up to 15 digits; digits only (no spaces, `*`/`#` codes, or SIP URIs). `initialSpeech` (optional) is what the agent says the moment the call is answered — without it, the agent opens with its default greeting behavior. The call lands in sessions ([[monitor-sessions]]) with `direction: "outbound"`; an unanswered call is `failed` with `closeReason` `no_answer` or `rejected`. VoIP remains inbound-only.
+`destination` is required — `+` followed by 7–15 digits, or up to 15 digits; digits only (no spaces, `*`/`#` codes, or SIP URIs). `initialSpeech` (optional) is how the agent opens the call once it's answered — instructions it follows in its own words, not a line it reads out. Without it, the agent opens with its default greeting behavior. The call lands in sessions ([[monitor-sessions]]) with `direction: "outbound"`; an unanswered call is `failed` with `closeReason` `no_answer` or `rejected`. VoIP remains inbound-only.
 
 ### Managing SIP connections
 
