@@ -180,7 +180,7 @@ curl -X POST https://napster-api.napster.com/public/sip-connections/sipconn_abc1
 ```
 
 - **`lifecycleStatus`** — the listener: `Pending` → `Running` (also `Failed`, `Error`, `Unknown`).
-- **`sipStatus`** — registration with your provider once running: `registering` → `online` (`calling` during a live call).
+- **`sipStatus`** — registration with your provider once running: `registering` → `online` (`dialing` while an outbound call rings, `calling` during a live call).
 
 When `lifecycleStatus` is `Running` and `sipStatus` is `online`, calls to your number are answered. If it stays on `registering`, pull the error log:
 
