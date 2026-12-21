@@ -99,9 +99,9 @@ You can't place a phone call yourself — hand this step to the developer: **pla
 
 Use this when you already run a SIP trunk. You manage three resources: the **agent**, a **SIP channel config**, and one or more **SIP connections** (your trunk credentials). One agent can back several connections (e.g. multiple numbers).
 
-### 0. Request SIP quota (once per organization)
+### 0. Request SIP quota (before your first connection, and again to raise the limit)
 
-SIP connections require dedicated capacity and the default quota is **0** — creating a connection with no quota fails. Request capacity first and wait for approval:
+SIP connections require dedicated capacity: an organization can't create one until it has SIP quota (`400 SipPodLimitExceeded`). `requestedValue` is the total number of SIP connections the organization needs, across all its projects. Each connection handles one call at a time, and SIP calls also count toward the limit of 5 concurrent SIP sessions per organization, so more than 5 connections still means at most 5 calls at once. Request capacity first and wait for approval:
 
 ```bash
 curl -X POST https://napster-api.napster.com/public/quota-requests \
@@ -113,6 +113,8 @@ curl -X POST https://napster-api.napster.com/public/quota-requests \
     "reason": "Production SIP deployment for customer support line"
   }'
 ```
+
+The Napster team reviews the request; the approved value (`approvedValue` in `GET /public/quota-requests`) may differ from the requested one, and it replaces the organization's limit rather than adding to it. To add connections later, request the new total, not the difference.
 
 ### 1. Register the SIP channel
 
