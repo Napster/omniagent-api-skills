@@ -143,7 +143,7 @@ curl -X PATCH https://napster-api.napster.com/public/agents/agent_abc123 \
 | File never processes | URL not publicly reachable | Host on public HTTPS |
 | Upload rejected | Unsupported type or over size limit | Check the table above |
 | `400 KnowledgeBaseFileLimitReached` | Collection is at the 30-file limit | Delete unused files or merge documents |
-| `400 FaqLimitExceeded` | Creating a collection or adding pairs past 50 | Trim or merge pairs; the limit is per collection |
+| `400 FaqLimitExceeded` | Creating or updating a collection with more than 50 pairs, or adding pairs past 50 | Trim or merge pairs; the limit is per collection |
 | `400` on `faqCollections` | More than one FAQ collection attached | Attach one; merge pairs into it |
 
 ## Next steps
