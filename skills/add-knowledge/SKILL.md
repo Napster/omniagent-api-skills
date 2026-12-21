@@ -145,6 +145,7 @@ curl -X PATCH https://napster-api.napster.com/public/agents/agent_abc123 \
 | `400 KnowledgeBaseFileLimitReached` | Collection is at the 30-file limit | Delete unused files or merge documents |
 | `400 FaqLimitExceeded` | Creating or updating a collection with more than 50 pairs, or adding pairs past 50 | Trim or merge pairs; the limit is per collection |
 | `400` on `faqCollections` | More than one FAQ collection attached | Attach one; merge pairs into it |
+| `400 KnowledgeBaseInUse` on delete | An agent or channel config still lists the collection | Set each one's `knowledgeBaseId` to `""` first |
 | `400 FaqCollectionInUse` on delete | An agent or channel config still lists the collection | Remove it from each one's `faqCollections` first |
 
 ## Next steps
