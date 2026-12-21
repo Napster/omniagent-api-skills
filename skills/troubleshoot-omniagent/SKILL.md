@@ -77,7 +77,7 @@ Prevention: [[deploy-websocket]].
 |---|---|---|
 | (VoIP) Calls ring, agent never answers | Webhook not set / set on wrong number | Set `voipEndpoint` as the incoming-call webhook for that number at your provider |
 | (SIP) `sipStatus` stuck `registering` | Bad credentials / wrong transport | Check `/errors`; an empty list usually means wrong username or password; verify server/domain/transport |
-| (SIP) `lifecycleStatus: Failed` | Listener couldn't start | Read `status.message`; recheck `settings` |
+| (SIP) `lifecycleStatus: Failed` or `Error` | Listener couldn't be deployed, or stopped for good | Nothing retries it: delete the connection and create it again |
 | (SIP) Calls ring, agent never answers | Number not routed to the trunk | Fix provider-side routing to the SIP endpoint |
 | (SIP) Agent won't transfer, or sends callers to the wrong team | Handoff off, `transferExtension` missing, or a vague route `purpose` | Enable `humanHandoff` on the SIP channel config with `transferExtension` (required when enabled or when `routes` is set). For several teams add `routes` (up to 10 `{ extension, purpose }`) with specific purposes; calls that match no purpose go to `transferExtension` |
 | (VoIP) Need human handoff | Not supported on VoIP | Human handoff is SIP only; switch the agent to the SIP path |

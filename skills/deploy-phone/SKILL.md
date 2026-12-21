@@ -253,7 +253,7 @@ To pass the caller's context to the person who picks up, the developer can subsc
 | (VoIP) Number rings but agent doesn't answer | Webhook not set, or set on the wrong number | Set `voipEndpoint` as the "A call comes in" webhook for that number in Twilio |
 | (SIP) Connection creation rejected | SIP quota is 0 (the default) | Request capacity: `POST /public/quota-requests` with `quotaType: "sipPods"` (step 0) |
 | (SIP) `sipStatus` stuck on `registering` | Bad credentials / wrong transport | Check `/errors`; an empty list usually means wrong username or password; verify server/domain/transport |
-| (SIP) `lifecycleStatus: Failed` | Listener couldn't start | Read `status.message`; recheck `settings` |
+| (SIP) `lifecycleStatus: Failed` or `Error` | Listener couldn't be deployed, or stopped for good | Nothing retries it: delete the connection and create it again |
 | (SIP) Calls ring but agent doesn't answer | Number not routed to the trunk | Fix provider-side routing to the SIP endpoint |
 | (SIP) Agent never transfers | Handoff disabled or no `transferExtension` | Set `enabled: true` and `transferExtension` on the SIP channel config |
 | (SIP) Calls land on the default extension, not a team | No route's `purpose` clearly matches | Make each `purpose` a specific description of the requests that line handles |
