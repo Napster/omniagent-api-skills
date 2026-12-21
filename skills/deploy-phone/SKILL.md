@@ -162,12 +162,12 @@ curl -X POST https://napster-api.napster.com/public/sip-connections \
 |---|---|---|
 | `agentId` | Yes | Agent that answers calls on this connection. |
 | `name` | No | A label for this connection. |
-| `settings.server` | Yes | Your SIP provider's server address. |
+| `settings.server` | Yes | Your SIP provider's server address (hostname or IP). |
 | `settings.port` | Yes | SIP port (typically `5060`). |
-| `settings.domain` | Yes | SIP domain. |
+| `settings.domain` | Yes | SIP domain (hostname or IP). |
 | `settings.username` | Yes | SIP account username. |
 | `settings.password` | Yes | SIP account password (write-only — never returned). |
-| `settings.transport` | Yes | e.g. `TCP`. |
+| `settings.transport` | Yes | `UDP`, `TCP`, or `TLS`. |
 | `settings.callerId` | No | A caller ID stored with the connection. Not sent to your SIP server, so it doesn't set the caller ID on outbound calls. Label the connection with `name` instead. |
 
 ### 3. Poll registration status
@@ -213,6 +213,8 @@ curl -X PATCH https://napster-api.napster.com/public/sip-connections/sipconn_abc
 curl -X DELETE https://napster-api.napster.com/public/sip-connections/sipconn_abc123 \
   -H "X-Api-Key: $NAPSTER_API_KEY"   # stops the listener and unregisters
 ```
+
+`PATCH` takes only `agentId` (the new agent answers from the next call) and `name`. `settings` can't be changed — delete the connection and create a new one.
 
 ---
 
