@@ -101,7 +101,7 @@ Need a tool for one session only? Register it mid-session with `set_settings` â†
 <!-- request="POST /public/functions" -->
 | Field | Required | Description |
 |---|---|---|
-| `data.name` | Yes | Function name the model calls. snake_case. |
+| `data.name` | Yes | Function name the model calls. snake_case, up to 48 characters. Must not match another tool name or MCP server ID in the project. |
 | `data.description` | Yes | What the tool does. The model reads this to decide relevance. |
 | `data.parameters` | Yes | JSON Schema for the arguments (`type`, `properties`, `required`). |
 | `flow` | No | `implicit` or `explicit`. Defaults to `implicit`. |
