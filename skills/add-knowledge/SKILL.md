@@ -88,6 +88,8 @@ curl -X POST https://napster-api.napster.com/public/faqs/faq_abc123/items \
   -d '{ "question": "Do you ship internationally?", "answer": "Yes, to over 40 countries." }'
 ```
 
+`PATCH /public/faqs/{faqCollectionId}` **replaces** the collection: send `name` (required) and the full `faqs` list. Items with an `id` (from `GET /public/faqs/{faqCollectionId}/items`) are updated, items without one are added, and **every item you leave out is deleted** — leaving out `faqs` deletes them all. To change one pair, use `PATCH /public/faqs/{faqCollectionId}/items/{faqId}`.
+
 ```ts
 // Create an FAQ collection with seed pairs
 const res = await fetch("https://napster-api.napster.com/public/faqs", {
