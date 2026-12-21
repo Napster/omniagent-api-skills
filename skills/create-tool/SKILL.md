@@ -65,7 +65,7 @@ const res = await fetch("https://napster-api.napster.com/public/functions", {
   }),
 });
 const tool = await res.json();
-console.log(tool.id); // fn_…
+console.log(tool.id); // get_order_status
 ```
 
 ```python
@@ -89,7 +89,7 @@ res = requests.post(
         "prompt": "Use when the user asks about their order status. Do NOT use for returns.",
     },
 )
-print(res.json()["id"])  # fn_…
+print(res.json()["id"])  # get_order_status
 ```
 
 Implicit (client-side) tools drop the `url` and set `"flow": "implicit"`. Your client handles the call — see [[session-runtime]] for the `function_implicitly_called` / `send_function_output` event loop.
@@ -196,13 +196,13 @@ instance.sendCommand({
 
 ```bash
 curl https://napster-api.napster.com/public/functions -H "X-Api-Key: $NAPSTER_API_KEY"            # list
-curl https://napster-api.napster.com/public/functions/fn_abc123 -H "X-Api-Key: $NAPSTER_API_KEY"  # get
-curl -X PUT https://napster-api.napster.com/public/functions/fn_abc123 \
+curl https://napster-api.napster.com/public/functions/get_order_status -H "X-Api-Key: $NAPSTER_API_KEY"  # get
+curl -X PUT https://napster-api.napster.com/public/functions/get_order_status \
   -H "X-Api-Key: $NAPSTER_API_KEY" -H "Content-Type: application/json" -d '{ … }'                    # update
-curl -X DELETE https://napster-api.napster.com/public/functions/fn_abc123 -H "X-Api-Key: $NAPSTER_API_KEY"
+curl -X DELETE https://napster-api.napster.com/public/functions/get_order_status -H "X-Api-Key: $NAPSTER_API_KEY"
 ```
 
-The update body is the tool's full definition — the same body as create. The update replaces the tool, so include every field you want to keep.
+The update body is the tool's full definition — the same body as create. The update replaces the tool, so include every field you want to keep. The name can't change: `PUT` ignores `data.name`.
 
 ## Common errors
 
