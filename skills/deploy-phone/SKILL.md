@@ -168,7 +168,7 @@ curl -X POST https://napster-api.napster.com/public/sip-connections \
 | `settings.username` | Yes | SIP account username. |
 | `settings.password` | Yes | SIP account password (write-only — never returned). |
 | `settings.transport` | Yes | e.g. `TCP`. |
-| `settings.callerId` | No | Identifier for this connection on your SIP server (not a caller-facing number). |
+| `settings.callerId` | No | A caller ID stored with the connection. Not sent to your SIP server, so it doesn't set the caller ID on outbound calls. Label the connection with `name` instead. |
 
 ### 3. Poll registration status
 
