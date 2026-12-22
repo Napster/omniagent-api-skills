@@ -111,7 +111,7 @@ User transcription `completed` can arrive **after** assistant events have starte
 
 ### Tool call frames
 
-When the agent calls one of its tools, `message_received` frames report it, with no `role`. A `function_call` frame arrives with `action: "created"`, then another with `action: "completed"` carrying the tool's name in `tool` and the arguments in `content` as a JSON string. When the tool returns, a `function_call_output` frame arrives with `action: "created"` and the output in `content`. All three share a `call_id`. These are for display and logging; implicit tools still need the function-call loop below.
+When the agent calls one of its tools, `message_received` frames report it, with no `role`. A `function_call` frame arrives with `action: "created"`, then another with `action: "completed"` carrying the tool's name in `tool` and the arguments in `content` as a JSON string. When the tool returns, a `function_call_output` frame arrives with `action: "created"` and the output in `content`. All three share a `call_id`. These are for display and logging; implicit tools still need the function-call loop below. On a Cascade model config, anything the agent says before it calls a tool, such as "Let me check that," arrives first as its own assistant message with `action: "completed"`. It isn't the answer: the reply that uses the tool's result comes as a separate message after the `function_call_output` frame, so don't treat the first `completed` assistant message as final.
 
 ### MCP events
 
