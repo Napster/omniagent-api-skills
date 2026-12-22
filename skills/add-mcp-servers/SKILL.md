@@ -56,7 +56,7 @@ curl -X POST https://napster-api.napster.com/public/mcp-servers \
 |---|---|---|
 | `id` | Yes | **You choose it** — not generated. `^[a-zA-Z0-9_-]+$`, max 48 chars, unique per project, and can't match a custom tool's name. Cannot be changed later |
 | `url` | Yes | Must be `https://` |
-| `headers` | No | Sent on every request. The static-credential channel |
+| `headers` | No | Sent on every request. The static-credential channel. Reads return the values in full, so use a credential meant only for these calls. |
 | `allowedTools` | No | Allowlist. **Omit and the agent can call every tool the server exposes**, including writes and deletes |
 | `requireApproval` | No | `never` (default) or `always` — see Step 5 |
 | `description` | No | Stored for your reference only. **Not sent to the model**, so it does not influence tool choice |

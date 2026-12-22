@@ -106,7 +106,7 @@ Need a tool for one session only? Register it mid-session with `set_settings` �
 | `data.parameters` | Yes | JSON Schema for the arguments (`type`, `properties`, `required`). |
 | `flow` | No | `implicit` or `explicit`. Defaults to `implicit`. |
 | `url` | explicit only | HTTP or WebSocket endpoint that receives the call. |
-| `headers` | No | Custom headers sent with explicit calls (auth, routing). |
+| `headers` | No | Custom headers sent with explicit calls (auth, routing). Reads return the values in full, so use a credential meant only for these calls. |
 | `receiveMessages` | No | WebSocket explicit tools only — stream the live conversation to your endpoint. |
 | `connectionBehavior` | No | WebSocket explicit tools only — what the *session* does about your server's socket at start: `waitBeforeStart` (`true`: session waits for the socket to connect; `false`: starts after a short wait, tool joins late) and `abortOnFailure` (`true`: session aborted if the socket fails to connect or disconnects later, and on a failed connect with `waitBeforeStart` also `true` the client first gets an `error` event; `false`: session starts, or continues, without the tool). Neither flag applies on SIP and VoIP calls, which wait for every tool's socket and continue without the ones that fail. Tools with the same `wss://` URL share one connection, so a flag set on any of them applies to all. Both default `false` — a **behavior change**: the platform previously always waited and aborted, so existing `wss://` tools now get non-waiting starts unless they opt back in. |
 | `prompt` | No (but important) | Controls *when* and *how* the agent calls the tool. See below. |
