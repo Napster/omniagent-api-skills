@@ -68,7 +68,7 @@ print(res.json()["id"])  # comp_… — a persona ID, same as any companion
 | `gender` | string | Yes | `male`, `female`, or `nonBinary`. |
 | `ethnicity` | string | Yes | A value from `GET /public/companions/ethnicities`. |
 | `externalClientId` | string | Yes | Ties the twin to the real individual in your system. |
-| `voiceUrl` | string | No | Recording of the person's voice, used to clone it. Optional for `v2` (see below). Must be publicly reachable over HTTPS. Formats: mp3, wav, m4a, flac, ogg, webm, mp4; max 10 MB; 60–300 seconds of natural speech. |
+| `voiceUrl` | string | No | Recording of the person's voice, used to clone it. Optional for `v2` (see below). Must be publicly reachable over HTTPS. Formats: audio-only mp3, wav, m4a, flac, ogg, webm, mp4; max 10 MB; 60–300 seconds of natural speech. A file with a video track returns `400 AudioUnsupportedFormat`: to clone the voice from a video, pass it as `videoUrl` on `v2` instead. |
 | `videoUrl` | string | No | Reference video of the person speaking — the `v2` input; best lip sync and expressions. |
 | `pictureUrl` | string | No | Reference image, if you don't have a video. |
 | `version` | string | No | Avatar model: `v1` (default, from a still image) or `v2` (higher quality). v2 must be enabled for the organization first. |
