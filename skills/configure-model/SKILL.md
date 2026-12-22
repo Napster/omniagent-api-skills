@@ -32,7 +32,8 @@ curl -X POST https://napster-api.napster.com/public/model-configs \
   -d '{
     "name": "Production realtime",
     "provider": "azureOpenAI",
-    "deployment": "platform"
+    "deployment": "platform",
+    "model": "gpt-realtime-2.1-mini"
   }'
 ```
 
@@ -40,7 +41,7 @@ curl -X POST https://napster-api.napster.com/public/model-configs \
 const res = await fetch("https://napster-api.napster.com/public/model-configs", {
   method: "POST",
   headers: { "X-Api-Key": process.env.NAPSTER_API_KEY!, "Content-Type": "application/json" },
-  body: JSON.stringify({ name: "Production realtime", provider: "azureOpenAI", deployment: "platform" }),
+  body: JSON.stringify({ name: "Production realtime", provider: "azureOpenAI", deployment: "platform", model: "gpt-realtime-2.1-mini" }),
 });
 const modelConfig = await res.json();
 console.log(modelConfig.id); // mc_…
@@ -52,7 +53,7 @@ import os, requests
 res = requests.post(
     "https://napster-api.napster.com/public/model-configs",
     headers={"X-Api-Key": os.environ["NAPSTER_API_KEY"]},
-    json={"name": "Production realtime", "provider": "azureOpenAI", "deployment": "platform"},
+    json={"name": "Production realtime", "provider": "azureOpenAI", "deployment": "platform", "model": "gpt-realtime-2.1-mini"},
 )
 print(res.json()["id"])  # mc_…
 ```
@@ -67,7 +68,7 @@ The response returns the model config `id`, plus the `architecture` the provider
 | `name` | string | Yes | A label for the model config. |
 | `provider` | string | Yes | `azureOpenAI` or `openAI` (Realtime), `cascade`, or `microsoftFoundry`. Sets the architecture. Can't be changed later. |
 | `deployment` | string | Yes, except for `cascade` | `platform` (Azure OpenAI only) or `userProvided`. Leave it out for `cascade`; each stage sets its own. |
-| `model` | string | Depends | On `platform`, leave it out for the default; a model that isn't offered returns `400` with the allowed list. Required for `userProvided` Azure OpenAI, where it's the developer's deployment name. Not allowed for `microsoftFoundry`. |
+| `model` | string | Depends | Required on `platform`: `gpt-realtime-2.1-mini` or `gpt-realtime`. Any other model returns `400` with the allowed list. Required for `userProvided` Azure OpenAI, where it's the developer's deployment name. Not allowed for `microsoftFoundry`. |
 | `transcriptionModel` | string | No | The model that transcribes the user's speech, on `platform` Realtime only (`400` anywhere else). Leave it out for the default. |
 | `azureOpenAiCredentials` | object | For `userProvided` Azure OpenAI | `url` and `apiKey` of the developer's Azure OpenAI resource. |
 | `openAiCredentials` | object | For `openAI` | The developer's OpenAI `apiKey`. |
@@ -106,28 +107,30 @@ All three stages are required. Each has its own `provider` and `deployment`.
 |---|---|---|
 | `asr` | Turns the user's speech into text | `azureOpenAI`, `azureSpeech`, `humain` |
 | `llm` | Decides what to reply | `azureOpenAI`, `anthropic`, `humain` |
-| `tts` | Speaks the reply | `azureOpenAI`, `azureSpeech`, `openAI`, `humain` |
+| `tts` | Speaks the reply | `azureSpeech`, `humain` |
 
-Azure OpenAI stages can be `platform` or `userProvided`; every other provider is always `userProvided`. This one runs ASR and TTS on Napster's infrastructure and Claude as the LLM:
+Azure OpenAI and Azure Speech stages can be `platform` or `userProvided`; every other provider is always `userProvided`. This one runs ASR and TTS on Napster's infrastructure and Claude as the LLM:
 
 ```json request="POST /public/model-configs"
 {
   "name": "Cascade with Claude",
   "provider": "cascade",
   "cascadeSettings": {
-    "asr": { "provider": "azureOpenAI", "deployment": "platform" },
+    "asr": { "provider": "azureOpenAI", "deployment": "platform", "model": "gpt-4o-mini-transcribe" },
     "llm": {
       "provider": "anthropic",
       "deployment": "userProvided",
       "model": "claude-sonnet-4-5",
       "anthropicCredentials": { "apiKey": "your-anthropic-key" }
     },
-    "tts": { "provider": "azureOpenAI", "deployment": "platform" }
+    "tts": { "provider": "azureSpeech", "deployment": "platform" }
   }
 }
 ```
 
-Stage credentials: `azureOpenAiCredentials` (`url`, `apiKey`) for `userProvided` Azure OpenAI, `azureSpeechCredentials` (`region`, `key`) for Azure Speech, `humainCredentials` for HUMAIN, `anthropicCredentials` (`apiKey`) on the `llm` stage, `openAiCredentials` (`apiKey`) on the `tts` stage. A stage's `model` is required on `userProvided` for Azure OpenAI, Anthropic, OpenAI, and HUMAIN `llm`; it's not allowed for Azure Speech or HUMAIN `asr` / `tts`.
+Stage credentials: `azureOpenAiCredentials` (`url`, `apiKey`) for `userProvided` Azure OpenAI, `azureSpeechCredentials` (`region`, `key`) for Azure Speech, `humainCredentials` for HUMAIN, and `anthropicCredentials` (`apiKey`) on the `llm` stage. A stage's `model` is required on `platform` Azure OpenAI (`asr`: `gpt-4o-mini-transcribe`; `llm`: `gpt-5.4-mini`) and on `userProvided` for Azure OpenAI, Anthropic, and HUMAIN `llm`; it's not allowed for Azure Speech or HUMAIN `asr` / `tts`.
+
+A `tts` stage can't be moved to `azureOpenAI` or `openAI`: the create or update returns `400`. Model configs whose `tts` stage already uses one keep working.
 
 HUMAIN is an Arabic-first provider for Arabic-language agents. It's gated: the developer requests access at https://help.napster.com, or creation returns `ProviderNotEnabled`.
 
