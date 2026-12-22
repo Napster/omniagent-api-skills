@@ -51,7 +51,7 @@ A collection holds up to **30 files**. When it's full, delete files you no longe
 
 ### 3. (Optional) Override the file summary
 
-The platform **automatically generates a summary for each file on upload** — you don't have to set one. The summary helps retrieval pick the right file, so override it only when you want something more specific or accurate than the auto-generated text:
+The platform **generates a summary for each file when it processes the file** — you don't have to set one. The summary helps retrieval pick the right file, so override it only when you want something more specific or accurate than the generated text. Wait until the file is `processed`: a summary set earlier is overwritten:
 
 ```bash
 curl -X PATCH https://napster-api.napster.com/public/knowledge-bases/kb_abc123/files/file_abc123/summary \
