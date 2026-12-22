@@ -1,6 +1,6 @@
 ---
 name: persist-web-session
-description: Keep one Omniagent session alive while the visitor navigates a multi-page website — the Web SDK's persistence mode wraps the site in a same-origin iframe so the page (and the conversation) survives full page loads. Use when the developer says "the session dies when I click a link", "keep the agent talking across pages", "persistence", "multi-page site", or the deploy conversation reveals full-page navigations. Covers the enable decision (MPA vs SPA), when the wrap happens (`iframeOnNavigate`), break-out rules and `exclude`, programmatic navigation via `PERSIST_NAVIGATE_EVENT`, and the pitfalls. For the initial embed (token endpoint, panel, init) use [[deploy-webrtc]] — this skill assumes the SDK is already wired.
+description: Keep one Omniagent session alive while the visitor navigates a multi-page website — the Web SDK's persistence mode wraps the site in a same-origin iframe so the page (and the conversation) survives full page loads. Use when the developer says "the session dies when I click a link", "keep the agent talking across pages", "persistence", "multi-page site", or the deploy conversation reveals full-page navigations. Covers the enable decision (MPA vs SPA), when the wrap happens, what happens when the site refuses the frame, break-out rules and `exclude`, programmatic navigation via `PERSIST_NAVIGATE_EVENT`, and the pitfalls. For the initial embed (token endpoint, panel, init) use [[deploy-webrtc]] — this skill assumes the SDK is already wired.
 ---
 
 # persist-web-session
@@ -27,15 +27,19 @@ Ask one question: **does navigating reload the page?**
 - **MPA** (server-rendered pages, plain HTML links): enable persistence, or the session ends on the first click.
 - **Mixed** (an SPA that hard-links into a separate checkout or docs area): enable it — the hard links are exactly where the session would die.
 
-**Check the site can be framed first.** The frame is same-origin, but the site's own headers decide whether it renders: `X-Frame-Options: SAMEORIGIN` is fine; `X-Frame-Options: DENY` or CSP `frame-ancestors 'none'` blocks it (common on hardened sites). Include the same init snippet on every page — the copy running inside the frame detects it and exits, so it never starts a second session. SDK callbacks such as `onReady` don't fire in that copy, so page code that waits on them won't run inside the frame.
+**Check the site can be framed first.** The frame is same-origin, but the site's own headers decide whether it renders: `X-Frame-Options: SAMEORIGIN` or CSP `frame-ancestors 'self'` allows it; `frame-ancestors 'none'` blocks it, and so does `X-Frame-Options: DENY` unless the page also sends a `frame-ancestors` that allows the site (common on hardened sites). If the site blocks framing, the SDK detects it and carries on without the frame, so the session doesn't survive a navigation (§2). Include the same init snippet on every page — the copy running inside the frame detects it and exits, so it never starts a second session. SDK callbacks such as `onReady` don't fire in that copy, so page code that waits on them won't run inside the frame.
 
-## 2. When the wrap happens — `iframeOnNavigate`
+## 2. When the wrap happens
 
-By default the wrap is **eager**: the site is wrapped as soon as `init()` runs, before the microphone prompt and the connection. With the launcher (`button.enabled`) it also happens at `init()`, not at the click, so visitors browse inside the frame whether or not they start a session. Once the framed copy has loaded, every kind of navigation — clicks, redirects, code — happens safely inside the frame. Until then the original page is still live: clicks and form submissions are guarded, but a script or a redirect can still end the session. The cost: the page loads a second time inside the frame, so its scripts (and analytics page views) run twice, and anything typed before the frame appears is lost.
+The site is wrapped as soon as `init()` runs, before the microphone prompt and the connection. With the launcher (`button.enabled`) it also happens at `init()`, not at the click, so visitors browse inside the frame whether or not they start a session. Once the framed copy has loaded, every kind of navigation — clicks, redirects, code — happens safely inside the frame. Until then the original page is still live: clicks and form submissions are guarded, but a script or a redirect can still end the session. The cost: the page loads a second time inside the frame, so its scripts (and analytics page views) run twice, and anything typed before the frame appears is lost.
 
-Set `iframeOnNavigate: true` to **defer** the wrap: the page the visitor landed on stays completely native, and the iframe appears on the first navigation — a link click, a form submission, or a persist-navigate event. With the launcher, that can happen before a session starts. The cost: until then, a programmatic navigation or redirect on the landing page ends the session unless it's routed through the event (§4), and so does a link whose click handler calls `stopPropagation()`. Offer this mode when the developer cares that the landing page render exactly as it does without persistence.
+Back and forward work inside the frame, and the address bar follows the frame's path. Back doesn't leave the site while it's framed, because leaving would end the session; a long-press on Back that jumps several entries still leaves.
 
-**When the session ends.** A persisted session that ends normally reloads the page the visitor is on, without the frame. With the launcher, the launcher card appears again after that reload. If the session fails to connect, or you call the launcher controller's `destroy()`, the SDK removes the frame in place, without a reload. If the visitor has moved to another page inside the frame, it loads that page instead.
+`iframeOnNavigate`, `syncHistory`, and `trapBackNavigation` are deprecated. If an existing config sets them, remove them.
+
+**When the session ends.** Without the launcher, a persisted session that ends normally reloads the page the visitor is on, without the frame; if the session fails to connect, the SDK removes the frame in place, without a reload. With the launcher (`button.enabled`), the frame stays when a session ends for any reason: the launcher comes back, the visitor keeps the page they're on, and the next session starts in the same frame. Only the launcher controller's `destroy()` removes it.
+
+**When the site refuses the frame.** The SDK never works around the site's headers. If the page refuses the frame before it's shown, the SDK removes it and the visitor stays on the page; the conversation goes on, but navigations are then normal page loads that end the session, until the next page load. If a later page refuses inside a shown frame, the tab loads that page, which ends the session. Detect it with `NapsterCompanionApiSdk.persistence.state` (`"off"`, `"pending"`, `"framed"`, or `"refused"`) and `.refusal` (`{ url, reason }`), or listen for the exported `PERSIST_REFUSED_EVENT` on `window`.
 
 **Navigation feedback — `navigationProgress`.** A navigation the engine takes over drives no browser chrome (no tab spinner), so a click can look dead for the whole load. Opt in to a thin progress bar over the page: `navigationProgress: true` (default styling: `#be369d`, `3px`) or `{ color, height }`; the CSS custom properties `--np-persist-progress-color` / `--np-persist-progress-height` override it from a stylesheet. Off by default — skip it if the site shows its own navigation indicator.
 
@@ -59,11 +63,11 @@ persistence: {
 
 **Only link clicks are checked inside the frame.** A form or a script that navigates to an excluded path or another domain loads inside the frame.
 
-**Redirect trap:** exclusion is checked against the *clicked* URL only. A same-origin `/login` that redirects to an external identity provider passes the check — and the auth page loads *inside the frame*. Exclude the **starting path** (`/login`), not the redirect destination.
+**Redirect trap:** exclusion is checked against the *clicked* URL only. A same-origin `/login` that redirects to an external identity provider passes the check. The SDK can't read where the redirect ended, so it treats the page as refused: the tab loads it and the session ends. If the other domain allows CORS, the auth page loads *inside the frame* instead, where many login pages won't render. Exclude the **starting path** (`/login`), not the redirect destination.
 
 ## 4. Programmatic navigation — the one real integration task
 
-The interceptor sees what the *visitor* does — clicks and form submissions. It cannot see what *code* does: `location.assign()`, `location.href = …`, `location.replace()`, `form.submit()`, server redirects. Those end the session while a page is unframed — under `iframeOnNavigate: true`, that's the landing page until the first navigation; under the default eager wrap, it's only the short window before the framed copy loads. The sweep matters most in deferred mode, but do it either way.
+The interceptor sees what the *visitor* does — clicks and form submissions. It cannot see what *code* does: `location.assign()`, `location.href = …`, `location.replace()`, `form.submit()`, server redirects. Those end the session while a page is unframed: the short window before the framed copy loads, or every page after the site refused the frame. Do the sweep anyway; it closes that window.
 
 The fix is to announce the navigation instead of performing it:
 
@@ -83,19 +87,18 @@ For forms, prefer `form.requestSubmit()` over `form.submit()` — `requestSubmit
 
 ## 5. What to verify by hand
 
-1. Start a session on the landing page, click an internal link — the conversation continues, the address bar follows (`syncHistory` is on by default).
+1. Start a session on the landing page, click an internal link — the conversation continues, and the address bar follows. `NapsterCompanionApiSdk.persistence.state` reads `"framed"`.
 2. Click a cross-origin or excluded link — the tab really navigates and the session ends (that's correct, say so).
 3. Trigger any programmatic navigation the site has — the session survives it via the event.
-4. Back/forward buttons — the frame follows while wrapped. `trapBackNavigation` (default `true`) stops Back from leaving the site while it's framed, since leaving would end the session; a long-press on Back can still leave. Set it to `false` if visitors should be able to leave with Back.
+4. Back/forward buttons — the frame follows while wrapped, and Back doesn't leave the site.
 
 ## Pitfalls
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| Session dies on the first navigation despite persistence | `iframeOnNavigate: true` + a programmatic navigation on the still-unframed landing page | §4 — dispatch `PERSIST_NAVIGATE_EVENT`, or drop back to the default eager wrap |
+| Session dies on the first navigation despite persistence | The site refused the frame (`persistence.state` is `"refused"`), or code navigated before the framed copy loaded | Allow same-origin framing (`frame-ancestors 'self'`); route code navigations through `PERSIST_NAVIGATE_EVENT` (§4) |
 | Avatar floats in the corner instead of in your container | Persistence requires the avatar in the top-level document | Expected — with persistence on, the SDK ignores `layout.type: "inline"` and `layout.mountContainer`, and warns in the console if you pass `mountContainer` |
-| Launcher reappears only after a page reload | A persisted session that ends reloads the page without the frame | Expected with launcher + persistence |
-| Page scripts or analytics run twice | The default eager wrap loads the landing page again inside the frame | Count page views accordingly, or use `iframeOnNavigate: true` |
+| Page scripts or analytics run twice | The wrap loads the landing page again inside the frame | Count page views accordingly |
 | Auth or checkout page breaks inside the frame | Page that can't/shouldn't be framed | Add it to `exclude` — breaking out there is correct |
 | Session ends on a link that looks internal | Different subdomain = cross-origin | Serve it same-origin, add the host to `persistence.include.domains`, or accept the break-out |
 | "Excluding `/check` also excluded `/checkout`" | It doesn't — matching is at path-segment boundaries | Check the actual entry; `/check` does not match `/checkout` |
@@ -104,7 +107,7 @@ For forms, prefer `form.requestSubmit()` over `form.submit()` — `requestSubmit
 
 ## Hand back to the developer
 
-- Whether persistence is on and why (MPA vs SPA), and the `iframeOnNavigate` choice.
+- Whether persistence is on and why (MPA vs SPA), and whether the site's headers allow it to be framed.
 - The `exclude` list and the reasoning for each entry.
 - Every programmatic navigation found in the sweep and how it was routed through the event.
 - Pointer to the full rules: https://developers.napster.com/docs/sdks/web-sdk/persistence
