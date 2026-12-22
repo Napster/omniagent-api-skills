@@ -86,8 +86,6 @@ import "@touchcastllc/napster-companion-api/styles";
 
 `@reduxjs/toolkit` is a peer dependency, so install it alongside.
 
-The SDK can also load two optional packages, `@tensorflow/tfjs` and `@tensorflow-models/face-landmarks-detection`. You don't need to install them. esbuild and Angular's builder fail the build when they can't resolve them, so mark both as external there. With esbuild, pass `--external:@tensorflow/tfjs --external:@tensorflow-models/face-landmarks-detection`. With Angular, list both under `externalDependencies` in the build options in `angular.json`.
-
 For a plain HTML project with **no** bundler, load the standalone build from the CDN. The stylesheet is bundled in, so there's no separate CSS file:
 
 ```html
@@ -95,7 +93,7 @@ For a plain HTML project with **no** bundler, load the standalone build from the
 <!-- global available as window.napsterCompanionApiSDK -->
 ```
 
-`@2` loads the latest 2.x release. Pin an exact version, such as `@2.0.0`, to control every update. Named exports such as `Position` aren't on the global, so pass their string values instead, such as `"bottom-right"`.
+`@2` loads the latest 2.x release. Pin an exact version, such as `@2.2.0`, to control every update. Named exports such as `Position` aren't on the global, so pass their string values instead, such as `"bottom-right"`.
 
 <Callout type="warn">
 Before writing SDK code, check the current init signature and option set against the docs — the Web SDK has its own docs section. Verify install/init/options at `fetch-page` slugs `sdks/web-sdk/installation`, `sdks/web-sdk/initialization`, and `sdks/web-sdk/configuration`, callbacks and errors at `sdks/web-sdk/events`, framework wiring at `sdks/web-sdk/framework-examples`, and event shapes at `deploying-your-omniagent/messaging/server-events`. Don't invent methods from memory.
@@ -237,8 +235,9 @@ Key points the docs call out:
 - **One widget at a time.** A second `init` before `destroy()` rejects with `ALREADY_INITIALIZED`. Call `destroy()` when the component unmounts, as in the React example.
 - **`layout.type: "inline"` is what puts the widget in the panel.** Without it, the SDK ignores `mountContainer` and floats the widget in the page corner. `mountContainer` accepts a DOM element or a selector string.
 - Pass **`onData`** to receive every server event (see [[session-runtime]] for the event names, the greeting nudge, and the function-call loop).
-- **A successful token call doesn't mean a valid session.** An unknown voice or model, bad provider credentials, or over-long instructions aren't a 400 at connection creation. They arrive after the SDK connects as `provider_connection_aborted` (`error.code` `invalid_voice` / `invalid_model` / `invalid_credentials` / `instructions_too_long` / `connection_failed`), and the session closes. In 2.0 that event, `session_expired` and `no_credits_left` reach **`onError`**, and the SDK ends the session. `onData` gets them only after teardown, so handle them in `onError` or `onDestroy`. `avatar_state_changed` with `failed` also reaches `onError` and ends the session. With `video_failed`, it reaches `onError` but the session continues on audio. Without your own handling, the panel goes dead with no explanation. To tell errors apart, check `error.name`, then `error.context.reason` for a `ConnectionError` or `error.context.event` for a `WebRTCError`. `avatar_connection_warning` (idle warning) stays in `onData`.
-- **Brand color.** To match the site's brand, add `style.accentColor` (any CSS color). It colors the microphone button, the buttons on the SDK's cards, and the loading ring.
+- **A successful token call doesn't mean a valid session.** An unknown voice or model, bad provider credentials, or over-long instructions aren't a 400 at connection creation. They arrive after the SDK connects as `provider_connection_aborted` (`error.code` `invalid_voice` / `invalid_model` / `invalid_credentials` / `instructions_too_long` / `connection_failed`), and the session closes. That event, `session_expired` and `no_credits_left` reach **`onError`**, and the SDK ends the session. `onData` gets them only after teardown, so handle them in `onError` or `onDestroy`. `avatar_state_changed` with `failed` also reaches `onError` and ends the session. With `video_failed`, it reaches `onError` but the session continues on audio. Without your own handling, the panel goes dead with no explanation. To tell errors apart, check `error.name`, then `error.context.reason` for a `ConnectionError` or `error.context.event` for a `WebRTCError`. If the server closes the connection before the session starts, for example because a tool server the agent needs can't be reached, `onError` gets `Connection closed before the session started`, followed by the server's reason. `avatar_connection_warning` (idle warning) stays in `onData`.
+- **Brand color.** To match the site's brand, add `style.accentColor` (any CSS color). It colors the microphone button, the buttons on the SDK's cards, and the loading ring. Text and icons on it turn white or black automatically, so any color stays readable.
+- **Captions.** Add `features: { captions: { enabled: true } }` to show live captions of what the avatar says. A captions button joins the controls, and captions stay hidden until the visitor presses it. Off by default.
 - **Fitting the SDK into your own layout.** The mount container (`.omniagent-mount`) has its own visual layout — bounded size, rounded corners, panel chrome. To make the SDK fill that space cleanly without overflow or alignment issues, you need **both** of these together (the init samples above already include them):
 
   ```js

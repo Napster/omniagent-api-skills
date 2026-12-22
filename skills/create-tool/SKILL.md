@@ -7,7 +7,7 @@ description: Define a function (tool) the Omniagent can call mid-conversation �
 
 A tool (function) lets the agent act during a session — query an order, book an appointment, log an event. You create a tool once with `POST /public/functions`, then attach its ID to an agent's `functions` array ([[create-agent]]). Tools are reusable across agents.
 
-**If the capability already exists as an MCP server** — a vendor's server, or Gmail/Calendar/Drive-style access — attach it with [[add-mcp-servers]] instead. You define no schema and execute no calls. (MCP needs a Realtime API key — not Cascade — and doesn't run on VoIP or SIP.)
+**If the capability already exists as an MCP server** — a vendor's server, or Gmail/Calendar/Drive-style access — attach it with [[add-mcp-servers]] instead. You define no schema and execute no calls. (MCP needs a Realtime model config — not Cascade — and doesn't run on VoIP or SIP.)
 
 ## Execution flow — choose one per tool
 
@@ -94,7 +94,7 @@ print(res.json()["id"])  # fn_…
 
 Implicit (client-side) tools drop the `url` and set `"flow": "implicit"`. Your client handles the call — see [[session-runtime]] for the `function_implicitly_called` / `send_function_output` event loop.
 
-Need a tool for one session only? Register it mid-session with `set_settings` → `inline_functions` (implicit tools or explicit `http(s)` tools; Realtime and Cascade keys) — see [[session-runtime]].
+Need a tool for one session only? Register it mid-session with `set_settings` → `inline_functions` (implicit tools or explicit `http(s)` tools; Realtime and Cascade) — see [[session-runtime]].
 
 ### Fields
 
@@ -115,7 +115,7 @@ Need a tool for one session only? Register it mid-session with `set_settings` �
 
 **HTTP tool servers get one `POST` per call**, with a JSON body of `{"item_id", "call_id", "name", "arguments", "metadata"}` (`arguments` is an object; `metadata` is the same `tags` / `external_client_id` / `external_client_profile` object, with unset fields `null`). Return the result as a JSON response body within **5 seconds**. A non-2xx status, a body that isn't JSON, or a slower response gives the agent "Failed to fetch information" instead, and nobody is told. Implicit tools get the same `metadata` in each `function_implicitly_called` event.
 
-**Phone calls set `external_client_id` for you.** On SIP and VoIP the platform creates the session, so `metadata.external_client_id` is the number on the other end of the call: on inbound SIP, the part of the caller's SIP URI before the `@`, exactly as your SIP server sends it (it can be an extension, a national number, or a number with `+`); on outbound SIP, the `destination` you passed; on VoIP, the caller's number in E.164 format. Normalize it before matching it against your records.
+**Phone calls set `external_client_id` for you.** On SIP and VoIP the platform creates the session, so `metadata.external_client_id` is the number on the other end of the call: on inbound SIP, the part of the caller's SIP URI before the `@` (it can be an extension, a national number, or a number with `+`); on outbound SIP, the `destination` you passed; on VoIP, the caller's number in E.164 format. Normalize it before matching it against your records. It's `null` when the caller's ID isn't a phone number or extension, such as a hidden (`anonymous`) or masked (`80********`) number ([[deploy-phone]]).
 
 **WebSocket explicit tools can also push, not just receive** — two message types, sendable on the tool socket at any time (not tied to a tool call). The tool socket is between the platform and the functions server and is INDEPENDENT of the session channel — both messages work for WebRTC sessions too. HTTP tools can't send either (no persistent connection):
 

@@ -14,12 +14,12 @@ There are two ways to wire up the phone. **If the developer doesn't say which, d
 | **VoIP** (default) | Napster exposes a **webhook endpoint** for the agent. You register it with Twilio (the only supported VoIP provider) for a phone number; on an incoming call Twilio calls the webhook to connect the caller to the agent. Twilio owns the number and the telephony — Napster only provides the webhook. No trunk credentials. **Human handoff isn't supported on this path.** | Most cases — fastest way to get the agent on a number. |
 | **SIP** | You bring your own SIP trunk (a PBX or any SIP trunk provider) and hand Napster credentials to register against it. Supports human handoff. | You already run a SIP trunk, need the agent on existing telephony, or need human handoff. |
 
-Both attach to the **same agent** — create it once ([[create-agent]]); a clear persona and a set `language` help on voice-only calls. Unlike WebRTC/WebSocket (created per session), the phone channel is a **persistent** config: set it once and the agent answers until you remove it. Agents in `mode: "puppeteer"` can't use phone channels — adding a SIP or VoIP channel config returns `400 TelephonyChannelNotAllowed`. Phone channels also don't work with agents on a **Microsoft Foundry** API key.
+Both attach to the **same agent** — create it once ([[create-agent]]); a clear persona and a set `language` help on voice-only calls. Unlike WebRTC/WebSocket (created per session), the phone channel is a **persistent** config: set it once and the agent answers until you remove it. Agents in `mode: "puppeteer"` can't use phone channels — adding a SIP or VoIP channel config returns `400 TelephonyChannelNotAllowed`. Phone channels also don't work with agents on a **Microsoft Foundry** model config.
 
 Two things apply to both paths:
 
 - **Calls hang up after 3 minutes of silence.** A call closes with `closeReason: "idle_timeout"` after 3 minutes without anyone speaking. The agent's `disableIdleTimeout` setting doesn't apply to phone calls.
-- **The caller's number identifies the caller.** You don't create phone sessions yourself, so the platform uses the number on the other end of the call as the session's `externalClientId` and as `metadata.external_client_id` in every tool call. On VoIP it's the caller's number in E.164 format (for example `+15551234567`). On inbound SIP it's the part of the caller's SIP URI before the `@`, exactly as your SIP server sends it, which can be an extension; on outbound SIP it's the `destination`. The agent remembers callers across calls from the same number. Callers who hide their number all arrive with the same placeholder, so they share one memory. To find a caller's sessions, filter by `externalClientId` and encode a leading `+` as `%2B` ([[monitor-sessions]]).
+- **The caller's number identifies the caller.** You don't create phone sessions yourself, so the platform uses the number on the other end of the call as the session's `externalClientId` and as `metadata.external_client_id` in every tool call. On VoIP it's the caller's number in E.164 format (for example `+15551234567`). On inbound SIP it's the part of the caller's SIP URI before the `@`, which can be an extension; on outbound SIP it's the `destination`. The agent remembers callers across calls from the same number. The caller's ID is used only if it's a phone number or extension: `+` followed by 7–15 digits (the first not `0`), or 1–15 digits with no `+`. Anything else is dropped, such as a masked number (`80********`), a placeholder (`anonymous`, `Unknown`), or a number with spaces or dashes. The call still connects, but `externalClientId` and `metadata.external_client_id` are `null`, so the agent starts with no memory and remembers nothing for next time. To find a caller's sessions, filter by `externalClientId` and encode a leading `+` as `%2B` ([[monitor-sessions]]).
 
 ---
 
@@ -73,7 +73,7 @@ res = requests.put(
 print(res.json()["voipEndpoint"])
 ```
 
-You can also pass `functions`, `faqCollections` (at most one collection ID), `knowledgeBaseId`, `useWebSearch`, and `providerSettings` to make the agent behave differently on calls than on web (for example a longer `silence_duration_ms` for phone-quality audio). Omit them to inherit the agent's defaults. MCP servers don't apply on phone calls — the agent has no MCP tools on VoIP or SIP.
+You can also pass `functions`, `faqCollections` (at most one collection ID), `knowledgeBaseIds` (up to 5 collection IDs), `useWebSearch`, and `providerSettings` to make the agent behave differently on calls than on web (for example a longer `silence_duration_ms` for phone-quality audio). Omit them to inherit the agent's defaults. MCP servers don't apply on phone calls — the agent has no MCP tools on VoIP or SIP.
 
 <Callout type="warn">
 **Human handoff is not available on VoIP** — it's a SIP-only capability. If the developer needs the agent to transfer a caller to a human, use the SIP path below. Don't set `humanHandoff` on the `voip` channel config.
@@ -130,7 +130,7 @@ curl -X PUT https://napster-api.napster.com/public/agents/agent_abc123/channels/
   }'
 ```
 
-Same optional overrides as VoIP (`functions`, `faqCollections` — at most one ID, `knowledgeBaseId`, `useWebSearch`, `providerSettings`); MCP servers don't apply on SIP either.
+Same optional overrides as VoIP (`functions`, `faqCollections` — at most one ID, `knowledgeBaseIds`, `useWebSearch`, `providerSettings`); MCP servers don't apply on SIP either.
 
 ### 2. Create a SIP connection
 
@@ -178,15 +178,17 @@ curl -X POST https://napster-api.napster.com/public/sip-connections/sipconn_abc1
 ```
 
 - **`lifecycleStatus`** — the listener: `Pending` → `Running` (also `Failed`, `Error`, `Unknown`).
-- **`sipStatus`** — registration with your provider once running: `registering` → `online` (`calling` during a live call).
+- **`sipStatus`** — registration with your provider once running: `registering` → `online`. `registrationFailed` means your provider refused the registration (the listener keeps retrying); `dialing` means an outbound call hasn't been answered yet; `calling` means a call is in progress.
 
-When `lifecycleStatus` is `Running` and `sipStatus` is `online`, calls to your number are answered. If it stays on `registering`, pull the error log:
+When `lifecycleStatus` is `Running` and `sipStatus` is `online`, calls to your number are answered. If it's `registrationFailed`, or stays on `registering`, pull the error log:
 
 ```bash
 curl https://napster-api.napster.com/public/sip-connections/sipconn_abc123/errors \
   -H "X-Api-Key: $NAPSTER_API_KEY"
-# [{ "timestamp": "...", "message": "SIP registration failed: 401 Unauthorized", "code": 401 }]
+# [{ "timestamp": "2025-03-10T12:00:05.482913+00:00", "message": "SIP registration refused: authentication failed (status 401). Check the username and password.", "code": 401 }]
 ```
+
+A `401`, `403`, or `407` means your provider rejected the credentials: check `settings.username` and `settings.password`. Any other `4xx` is a refusal for the provider's own reason, logged as `SIP REGISTER rejected by server: status <code>`. If `sipStatus` stays on `registering` with no errors, check that the server and port are reachable and that `settings.transport` matches what your provider expects.
 
 ### Outbound calls (SIP only)
 
@@ -199,7 +201,7 @@ curl -X POST https://napster-api.napster.com/public/sip-connections/sipconn_abc1
 # { "status": "dialing" }
 ```
 
-`destination` is required — `+` followed by 7–15 digits, or up to 15 digits; digits only (no spaces, `*`/`#` codes, or SIP URIs). `initialSpeech` (optional) is what the agent says the moment the call is answered — without it, the agent opens with its default greeting behavior. The call lands in sessions ([[monitor-sessions]]) with `direction: "outbound"`; an unanswered call is `failed` with `closeReason` `no_answer` or `rejected`. VoIP remains inbound-only.
+`destination` is required — `+` followed by 7–15 digits, or up to 15 digits; digits only (no spaces, `*`/`#` codes, or SIP URIs). It can't be one of your agents' own numbers: matching the connection's `username` or `callerId` returns `400 SipCallToOwnNumber`, and matching another SIP connection's on the same domain returns `400 SipCallToAgentNumber` (a leading `+` is ignored). `initialSpeech` (optional) tells the agent how to open once the call is answered — an instruction it follows in its own words. It overrides the agent's and the SIP channel config's `initialSpeech` for this call; without any, the agent opens with its default greeting behavior. The call lands in sessions ([[monitor-sessions]]) with `direction: "outbound"`; an unanswered call is `failed` with `closeReason` `no_answer` or `rejected`. VoIP remains inbound-only.
 
 ### Managing SIP connections
 
@@ -215,7 +217,7 @@ curl -X DELETE https://napster-api.napster.com/public/sip-connections/sipconn_ab
 
 ## Human handoff (SIP only)
 
-Human handoff is available on the **SIP path only**. Set it on the SIP channel config (`PUT /public/agents/{id}/channels/sip`). When `enabled`, the agent can hand the call to an extension. `transferExtension` is **required** when `enabled` is `true` or `routes` is set — it's the default destination. Extensions are digits only: `+` followed by 7–15 digits, or up to 15 digits.
+Human handoff is available on the **SIP path only**. Set it on the SIP channel config (`PUT /public/agents/{id}/channels/sip`). When `enabled`, the agent can hand the call to an extension. `transferExtension` is **required** when `enabled` is `true` or `routes` is set — it's the default destination. Extensions are digits only: `+` followed by 7–15 digits, or up to 15 digits. `transferExtension` and route extensions can't be one of your agents' own numbers. The API checks when you save the channel config and when you create or update a SIP connection: matching the connection's `username` or `callerId` returns `400 SipHandoffToOwnNumber`, and matching another SIP connection's on the same domain returns `400 SipHandoffToAgentNumber`.
 
 To send callers to different teams, add up to 10 `routes`, each an `extension` (same format, unique across routes) plus a plain-language `purpose` (≤ 200 characters):
 
@@ -228,6 +230,8 @@ To send callers to different teams, add up to 10 `routes`, each an `extension` (
 ```
 
 The agent uses the route whose `purpose` clearly matches what the caller needs. If it isn't clear which line fits, it asks the caller once, then uses `transferExtension`. On other channels `humanHandoff` is ignored — if a developer asks for handoff on VoIP, route them to SIP.
+
+When human handoff is off, Napster adds an instruction to the agent's prompt on every SIP call: don't promise to transfer the caller or ask them to wait for a person, unless one of the agent's tools performs the transfer. If the caller asks for a human, the agent says a transfer isn't available on this call and offers to keep helping.
 
 ### What happens during a transfer
 
@@ -248,11 +252,13 @@ To pass the caller's context to the person who picks up, the developer can subsc
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | (VoIP) Number rings but agent doesn't answer | Webhook not set, or set on the wrong number | Set `voipEndpoint` as the "A call comes in" webhook for that number in Twilio |
+| (VoIP) A number that used to work stops answering | The webhook URL predates signed tokens: its token (the last path segment) has no `.` | `GET /public/agents/{agentId}/channels/voip` and set the current `voipEndpoint` as the webhook again |
 | (SIP) Connection creation rejected | SIP quota is 0 (the default) | Request capacity: `POST /public/quota-requests` with `quotaType: "sipPods"` (step 0) |
-| (SIP) `sipStatus` stuck on `registering` | Bad credentials / wrong transport | Check `/errors`; `401` = credentials; verify server/domain/transport |
+| (SIP) `sipStatus` is `registrationFailed` | Provider refused the registration | Check `/errors`; `401` / `403` / `407` = credentials; another `4xx` = refused by the provider |
+| (SIP) `sipStatus` stuck on `registering`, no errors | Server unreachable or wrong transport | Verify server, port, and `settings.transport` |
 | (SIP) `lifecycleStatus: Failed` | Listener couldn't start | Read `status.message`; recheck `settings` |
 | (SIP) Calls ring but agent doesn't answer | Number not routed to the trunk | Fix provider-side routing to the SIP endpoint |
-| (SIP) Agent never transfers | Handoff disabled or no `transferExtension` | Set `enabled: true` and `transferExtension` on the SIP channel config |
+| (SIP) Agent never transfers, and tells callers a transfer isn't available | Handoff disabled or no `transferExtension` | Set `enabled: true` and `transferExtension` on the SIP channel config |
 | (SIP) Calls land on the default extension, not a team | No route's `purpose` clearly matches | Make each `purpose` a specific description of the requests that line handles |
 | (VoIP) Need human handoff | Not supported on VoIP | Use the SIP path |
 | (SIP) Transfer refused, caller stays with the agent | The phone system rejected the extension | Check the extension and the phone system's dial plan |

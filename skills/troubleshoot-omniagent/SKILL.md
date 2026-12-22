@@ -16,7 +16,10 @@ When this skill and the live docs disagree, **the docs win** — re-check with t
 | `401 Unauthorized` on every call | Key missing/expired/invalid | Re-check `NAPSTER_API_KEY`; regenerate in the dashboard |
 | `401` despite a correct key | Wrong header | Use `X-Api-Key: <key>`, not `Authorization: Bearer` |
 | Works locally, 401 in CI/prod | Env var not set in that environment | Add `NAPSTER_API_KEY` to the secret store |
-| Microsoft Foundry key: session fails to start, Azure returns `401` | **Napster.API** has no role on the Foundry resource, the role hasn't taken effect yet, or the key's tenant ID is wrong | Assign **Foundry User** to **Napster.API** in the resource's Access control (IAM), wait a few minutes, check the tenant ID ([[setup-api-key]]) |
+| Microsoft Foundry model config: session fails to start with `provider_connection_aborted` `invalid_credentials` | **Napster.API** has no role on the Foundry resource, the role hasn't taken effect yet, the model config's tenant ID is wrong, or the host in the project endpoint doesn't exist | Assign **Foundry User** to **Napster.API** in the resource's Access control (IAM), wait a few minutes, check the tenant ID, and copy the project endpoint again from Foundry ([[configure-model]]) |
+| Microsoft Foundry: `invalid_model` | Foundry can't find the agent: wrong project in the endpoint, agent name, or agent version | Copy the values again from Foundry; the agent name is case-sensitive |
+| Microsoft Foundry: `invalid_voice` | Foundry rejected the voice in the agent's voice settings | Pick another voice in Foundry, save, and update the agent version on the model config |
+| Microsoft Foundry: session fails to start or ends with `connection_failed` | Any other Foundry error, or Foundry closed the connection | Open a new session; if it keeps failing, check the agent in the Foundry playground |
 | `403 InactiveSubscription` | The organization is out of credits. Starting sessions and creating, changing or deleting companions, digital twins, recordings and SIP connections are blocked; reads and agent, tool, knowledge and FAQ management keep working | Add credits. The key stays valid, so don't rotate it |
 | `403` where you expected `400` (`DigitalTwinConsentRequired`, `RecordingsApiNotEnabled`) | Access-denied errors return `403` since 1.7 | Check for `403` in your error handling |
 | Resource "not found" that you created | Key scoped to a different project | Use the key for the project the resource lives in |
@@ -32,6 +35,7 @@ Prevention: [[setup-api-key]], [[deploy-webrtc]] (token pattern).
 | `400` on `ethnicity` | Unsupported value | Use a value from `/public/companions/ethnicities` |
 | Avatar looks wrong/distorted | Low-quality source image | Use a 16:9, well-lit image; person looking into the camera, waist up |
 | `400 CompanionNotReady` opening a session with a new custom persona | Still `pending` / `avatarGenerationCompleted` | Wait for `completed`, then reconnect |
+| v2 persona is `completed` but `versions` is `["v1"]`, and sessions look like v1 | v2 is generated after v1 and can take hours | Check the `v2` entry in `versionStates`: wait while it's `pending`; if it's `failed`, its `error.code` says why |
 | `400 CompanionNotCompleted` editing or deleting the persona | Still generating | Edits and deletes require `completed` |
 
 Prevention: [[create-persona]].
@@ -50,7 +54,8 @@ Prevention: [[create-persona]].
 | `sendCommand is not a function` | `init()` not awaited, or the launcher (`button.enabled`) is on | `await NapsterCompanionApiSdk.init(...)`. With the launcher, `init` resolves to a controller: use the instance `start()` returns, or `getInstance()` |
 | First command ignored (`Transport not available` in the console) | Sent before the session was live | `init` resolves before the session connects. Send it from `onAvatarReady` when `isReady` is `true` |
 | "SDK is already initialized" | A second `init` before `destroy()`, often React StrictMode's double mount | Call `destroy()` first; use the StrictMode-safe pattern in [[deploy-webrtc]] |
-| Session closes right after the client connects, with a `provider_connection_aborted` event | The provider rejected the config. `data.error.code` is `invalid_voice` (bad `voiceId`), `invalid_model` (the model or deployment on the key), `invalid_credentials` (API key credentials), `instructions_too_long`, or `connection_failed` | Fix the agent or API key and open a new session ([[create-agent]]). In Web SDK 2.0 it reaches `onError` |
+| Session closes right after the client connects, with a `provider_connection_aborted` event | The provider rejected the config. `data.error.code` is `invalid_voice` (bad `voiceId`), `invalid_model` (the model or deployment on the model config), `invalid_credentials` (the model config's provider credentials), `instructions_too_long`, or `connection_failed` | Fix the agent or its model config and open a new session ([[create-agent]], [[configure-model]]). In the Web SDK it reaches `onError` |
+| `onError` gets `Connection closed before the session started` | The server closed the connection before the session went live. The text after the colon, when there is one, is the server's reason. Often a tool or MCP server the agent needs can't be reached | Check that the agent's tool and MCP servers are up and reachable from the internet ([[create-tool]], [[add-mcp-servers]]) |
 | Session closes with `avatar_allocation_failed` | The avatar couldn't start: `avatar_state_changed` with `failed` (`error_details.code` `initialization_failed` or `video_unavailable`) | Open a new session. It reaches `onError` in the Web SDK |
 | Video never appears, audio keeps going | Deferred video couldn't load: `avatar_state_changed` with `video_failed` | The session continues on audio. It reaches `onError` without ending the session |
 | Green-screen ghost / halo / color showing through | Server and SDK out of sync | Set BOTH `useGreenVideo: true` on the webrtc channel config AND `style.view: "silhouette"` in the SDK init — they have to match |
@@ -76,10 +81,11 @@ Prevention: [[deploy-websocket]].
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | (VoIP) Calls ring, agent never answers | Webhook not set / set on wrong number | Set `voipEndpoint` as the incoming-call webhook for that number at your provider |
-| (SIP) `sipStatus` stuck `registering` | Bad credentials / wrong transport | Check `/errors`; `401` = creds; verify server/domain/transport |
+| (SIP) `sipStatus` is `registrationFailed` | Provider refused the registration | Check `/errors`; `401` / `403` / `407` = credentials; another `4xx` = refused by the provider ([[deploy-phone]]) |
+| (SIP) `sipStatus` stuck `registering`, no errors | Server unreachable or wrong transport | Verify server, port, and `settings.transport` |
 | (SIP) `lifecycleStatus: Failed` | Listener couldn't start | Read `status.message`; recheck `settings` |
 | (SIP) Calls ring, agent never answers | Number not routed to the trunk | Fix provider-side routing to the SIP endpoint |
-| (SIP) Agent won't transfer, or sends callers to the wrong team | Handoff off, `transferExtension` missing, or a vague route `purpose` | Enable `humanHandoff` on the SIP channel config with `transferExtension` (required when enabled or when `routes` is set). For several teams add `routes` (up to 10 `{ extension, purpose }`) with specific purposes; calls that match no purpose go to `transferExtension` |
+| (SIP) Agent won't transfer (with handoff off, it tells callers a transfer isn't available), or sends callers to the wrong team | Handoff off, `transferExtension` missing, or a vague route `purpose` | Enable `humanHandoff` on the SIP channel config with `transferExtension` (required when enabled or when `routes` is set). For several teams add `routes` (up to 10 `{ extension, purpose }`) with specific purposes; calls that match no purpose go to `transferExtension` |
 | (VoIP) Need human handoff | Not supported on VoIP | Human handoff is SIP only; switch the agent to the SIP path |
 | (SIP) Transfer refused, caller stays with the agent | Your phone system rejected the extension | If the extension starts with `+`, the agent first retries once without it. Check the extension and your phone system's dial plan |
 | (SIP) Session closes with `transfer_failed` | Your phone system accepted the transfer, then it failed | Check the destination on your phone system. The `session.humanHandoff.started` webhook still fires ([[monitor-sessions]]) |
@@ -114,7 +120,7 @@ Prevention: [[create-tool]], [[session-runtime]].
 |---|---|---|
 | File never processes | URL not publicly reachable | Host on public HTTPS |
 | Upload rejected | Unsupported type / over size limit | Check supported formats and limits |
-| `400 KnowledgeBaseFileLimitReached` | At the 30-file per-collection limit | Delete unused files or merge documents ([[add-knowledge]]) |
+| `400 KnowledgeBaseFileLimitReached` | At the 50-file per-collection limit | Delete unused files or merge documents ([[add-knowledge]]) |
 | `400` on `faqCollections`: "At most 1 FAQ collection can be attached." | More than one FAQ collection on the agent, channel config or connection | Merge the Q&A pairs into one collection |
 | `400 FaqLimitExceeded` | Collection over 50 Q&A pairs | Trim or consolidate; 50 is the maximum |
 | FAQ answer not returned | User's wording too far from the FAQ question | Matching is semantic, not exact — phrase the FAQ question the way users actually ask, add variants for distinct intents |
@@ -125,20 +131,20 @@ Prevention: [[add-knowledge]].
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| `400` when creating a connection | Something the API checks itself: missing `voiceId`, a digital twin whose cloned voice isn't ready, a tool / FAQ collection / MCP server that doesn't exist, MCP on an unsupported key (`UnsupportedProvider`), a missing per-user MCP token (`McpAuthorizationRequired`), puppeteer mode on a non-Cascade key (`UnsupportedSessionMode`), an API key whose provider isn't enabled for your organization (`ProviderNotEnabled`) | Read the error code, fix, retry. Voice, credential and instruction-length problems are NOT `400`s — they arrive as `provider_connection_aborted` after the client connects |
+| `400` when creating a connection | Something the API checks itself: missing `voiceId`, a digital twin whose cloned voice isn't ready, a tool / FAQ collection / MCP server that doesn't exist, MCP on an unsupported model config (`UnsupportedProvider`), a missing per-user MCP token (`McpAuthorizationRequired`), puppeteer mode on a non-Cascade model config (`UnsupportedSessionMode`), a model config whose provider isn't enabled for your organization (`ProviderNotEnabled`), an agent with no model config (`ModelConfigRequired` — [[configure-model]]) | Read the error code, fix, retry. Voice, credential and instruction-length problems are NOT `400`s — they arrive as `provider_connection_aborted` after the client connects |
 | `429 RequestRateLimitExceeded` on connect | Connection endpoints are limited to 1 request per second per API key, shared by `POST /public/connections`, `POST /public/ws-connections`, `POST /public/agents/{id}/connections` and `DELETE /public/connections/{id}` | Honor the `Retry-After` header (seconds) before retrying — don't hardcode a wait |
 | `409 ConcurrentSessionLimitReached` | At the 5-concurrent-sessions-per-transport cap (WebRTC/WebSocket/VoIP/SIP tracked separately) | Close idle sessions — they count until closed; contact support for higher limits |
-| Agent doesn't greet | No auto-greeting | Set `initialSpeech` on the connection, or send the greeting nudge on ready ([[session-runtime]]) |
+| Agent doesn't greet | No auto-greeting | Set `initialSpeech` on the agent, channel config, or connection, or send the greeting nudge on ready ([[session-runtime]]) |
 | Memory not recalled | Missing/changing `externalClientId` | Stable ID matching `^[A-Za-z0-9_-]{1,32}$` |
 | `externalClientId` rejected | Doesn't match the regex | Hash UUIDs/emails to ≤32 allowed chars |
-| Session closes with `closeReason: "idle_timeout"` | 3 minutes with no audio or messages (the client gets `avatar_connection_warning` with `disconnect_after` 60 / 30 / 10) | Keep traffic flowing, or set `disableIdleTimeout: true` on the agent. That doesn't apply to phone calls |
+| Session closes with `closeReason: "idle_timeout"` | 3 minutes with no audio, messages, or commands (the client gets `avatar_connection_warning` with `disconnect_after` 60 / 30 / 10) | Send `reset_inactivity_timeout` while the user is quiet ([[session-runtime]]), or set `disableIdleTimeout: true` on the agent. That doesn't apply to phone calls |
 | Session closes with `session_expired` / `no_credits_left` | Provider's maximum session length reached / org out of credits | Reconnect / add credits |
 | Need to end a live session from your backend | — | `DELETE /public/connections/{id}` (webrtc, websocket, kiosk only; sip/voip → `400 ConnectionAbortNotSupported`) |
-| `set_settings` `temperature` / `turn_detection` has no effect | Cascade key: mid-session only `instructions` and `inline_functions` change | Set them on the agent before the session |
+| `set_settings` `temperature` / `turn_detection` has no effect | Cascade model config: mid-session only `instructions` and `inline_functions` change | Set them on the agent before the session |
 | Barge-in not detectable from `speech_started` (Cascade) | On Cascade, user speech events arrive after the transcript | Expect late speech events; cancellations report `reason: "interrupted"` |
 | Events look empty | Reading the wrong field | Log the whole message; the event name is in `event`, and `message_received` fields (including MCP and tool frames) are under `data.message` |
 | `error` event | A `set_settings` was rejected (invalid value, or not supported on the channel, such as `modality: "text"` on WebRTC; nothing is applied), a required WebSocket tool couldn't connect (`function_connection_failed`), or a WebSocket session couldn't start | Log `data.message`, but don't match on its text ([[session-runtime]]) |
-| `set_settings` has no effect at all | Microsoft Foundry key — `set_settings` isn't supported | Change the agent in Foundry, save, and update the key's agent version |
+| `set_settings` has no effect at all | Microsoft Foundry model config — `set_settings` isn't supported | Change the agent in Foundry, save, and update `agentVersion` on the model config |
 | `set_settings.instructions` wiped the persona | It replaces the full prompt | For context use `send_message role:system` instead |
 
 Prevention: [[session-runtime]].

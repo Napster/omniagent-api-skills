@@ -14,7 +14,7 @@ Ground every API detail in the docs MCP server (`get-overview`, `fetch-page`, `g
 
 ## Step 1 — Where do you want your agent?
 
-Ask first, in plain terms, and **remember the answer for Step 7**:
+Ask first, in plain terms, and **remember the answer for Step 8**:
 
 > Where do you want people to talk to your agent?
 > - **On my website** — visitors see and talk to the agent right on the page, with voice and video (this uses WebRTC).
@@ -34,21 +34,25 @@ Use the [[setup-api-key]] skill. Confirm `NAPSTER_API_KEY` is set and a test cal
 
 Use the [[create-persona]] skill. Offer the catalog (fast) or a custom persona. If `$ARGUMENTS` describes a character, draft the `description` from it. Capture the **persona ID** (`companionId`). For a custom persona, note the status lifecycle but don't block here if only the ID is needed.
 
-## Step 4 — Create the Omniagent
+## Step 4 — Model config
 
-Use the [[create-agent]] skill. Combine the persona ID with a `voiceId` and sensible `providerSettings`. Capture the **agent ID**. At this point the agent is only built, not yet live — nobody can talk to it until you connect a channel, which is Step 7.
+Use the [[configure-model]] skill. Unless the developer asked for a specific provider, their own credentials, Cascade, or Microsoft Foundry, create the default: Realtime on Napster's managed infrastructure (`provider: "azureOpenAI"`, `deployment: "platform"`), which needs no credentials. If they want puppeteer mode, it must be Cascade. Capture the **model config ID**.
 
-## Step 5 — Tools (optional)
+## Step 5 — Create the Omniagent
 
-Ask whether the agent needs to take actions, not just talk — look something up, book something, call their backend. If yes, use the [[create-tool]] skill, then attach the tool IDs to the agent you built in Step 4 by updating its `functions` with a `PATCH` ([[manage-agents]]). If no, skip.
+Use the [[create-agent]] skill. Combine the persona ID and the model config ID (`modelConfigId`) with a `voiceId` and sensible `providerSettings`. Capture the **agent ID**. At this point the agent is only built, not yet live — nobody can talk to it until you connect a channel, which is Step 8.
+
+## Step 6 — Tools (optional)
+
+Ask whether the agent needs to take actions, not just talk — look something up, book something, call their backend. If yes, use the [[create-tool]] skill, then attach the tool IDs to the agent you built in Step 5 by updating its `functions` with a `PATCH` ([[manage-agents]]). If no, skip.
 
 If the capability already exists as a service — a vendor's MCP server, or the user's Gmail, Calendar, Drive or SharePoint — use [[add-mcp-servers]] instead and attach it with `mcp`. Nothing to define, nothing to execute.
 
-## Step 6 — Knowledge (optional)
+## Step 7 — Knowledge (optional)
 
-Ask whether the agent should answer from their documents or curated FAQs. If yes, use the [[add-knowledge]] skill, then attach `knowledgeBaseId` / `faqCollections` to the agent from Step 4 with a `PATCH` ([[manage-agents]]). If no, skip.
+Ask whether the agent should answer from their documents or curated FAQs. If yes, use the [[add-knowledge]] skill, then attach `knowledgeBaseIds` / `faqCollections` to the agent from Step 5 with a `PATCH` ([[manage-agents]]). If no, skip.
 
-## Step 7 — Deploy (use the Step 1 scope)
+## Step 8 — Deploy (use the Step 1 scope)
 
 Deploy **only** to the channel(s) chosen in Step 1:
 
@@ -62,7 +66,7 @@ If they chose multiple, run each matching skill in turn. **Do not deploy to chan
 
 For web, follow the deploy-webrtc ask-first token flow (existing backend / local prototype server / skip) and the framework-detection + panel-adaptation steps. Don't assume the project is plain HTML — detect it.
 
-## Step 8 — Verify
+## Step 9 — Verify
 
 Split verification into what you (the coding agent) can check and what only the developer can. Don't claim a channel is verified based only on the automated checks — be explicit about which manual steps remain.
 
@@ -78,11 +82,11 @@ Split verification into what you (the coding agent) can check and what only the 
 - Phone (SIP): once status is `online`, place a real call and confirm the agent answers.
 - Audio (WebSocket): confirm the socket connects and audio round-trips in your client.
 
-## Step 9 — Hand-off summary
+## Step 10 — Hand-off summary
 
 Summarize what now exists:
 
-- Persona ID, agent ID, and any tool / knowledge IDs.
+- Persona ID, model config ID, agent ID, and any tool / knowledge IDs.
 - The channel(s) deployed and how to reach each.
 - Next steps: [[session-runtime]] for runtime behavior, [[monitor-sessions]] to review conversations, [[troubleshoot-omniagent]] if anything misbehaves.
 

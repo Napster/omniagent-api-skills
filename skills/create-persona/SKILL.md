@@ -141,6 +141,27 @@ done
 
 In production, prefer a webhook to polling. If the project has a webhook subscribed to `companion.updated`, it receives the companion on every status change: `avatarGenerationCompleted`, then `completed`. Act on `completed`. See [[monitor-sessions]].
 
+### v2 personas: v1 first, v2 later
+
+A v2 persona is generated in two passes. It reaches `completed` with `versions: ["v1"]` within minutes, and its sessions run on v1. The v2 avatar arrives later (it can take hours), and `v2` joins `versions` when it's ready; `status` stays `completed`. Don't read `["v1"]` at `completed` as a failed v2.
+
+To follow each model, read `versionStates` on the persona:
+
+```json response="GET /public/companions/{companionId}"
+{
+  "status": "completed",
+  "versions": ["v1"],
+  "versionStates": [
+    { "version": "v1", "status": "completed", "updatedAt": 1797470879 },
+    { "version": "v2", "status": "pending", "updatedAt": 1797470862 }
+  ]
+}
+```
+
+Each entry's `status` is `pending`, `completed`, or `failed`. A failed entry adds `error` with a `code`: `sourceDownloadFailed`, `noFaceDetected`, `noAudioTrack`, or `generationFailed`. A v1 persona has only a `v1` entry.
+
+A webhook subscribed to `companion.updated` gets one more event when v2 is ready, with `v2` in `versions`. The payload doesn't carry `versionStates`, so fetch the persona to see whether v2 is still `pending` or has `failed`.
+
 ## Common errors
 
 | Symptom | Likely cause | Fix |

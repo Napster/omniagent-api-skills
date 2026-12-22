@@ -18,7 +18,9 @@ curl "https://napster-api.napster.com/public/sessions?pageSize=10" \
   -H "X-Api-Key: $NAPSTER_API_KEY"
 ```
 
-Each item includes `id`, `companionId` (+ `companion`), `functions`, `knowledgeBaseId`, `faqIds`, `externalClientId`, `tags`, `sessionType` (`webrtc`/`websocket`/`voip`/`sip`/`kiosk`), `modality` (`audio`/`text`/`video`), `status`, `closeReason`, `cost`, `agent` (`{ id, name }`, `null` for per-session connections), `mode` (`conversation`/`puppeteer`), for SIP calls `direction` (`inbound`/`outbound`), `sipConnection` (`{ id, name }`) and `humanHandoff` (`{ destination, reason, startedAt }`, present once the agent starts transferring the call to a person, even if the transfer fails; `startedAt` is ISO 8601), and timestamps (`createdAt`, `startedAt`, `closedAt`). The envelope has `items`, `filteredCount`, `totalCount`, `pageIndex`, `pageSize`.
+Each item includes `id`, `companionId` (+ `companion`), `functions`, `knowledgeBases` (the collections the session searched, as `{ id, name }`; the deprecated `knowledgeBaseId` and `knowledgeBase` repeat the first entry), `faqIds`, `externalClientId`, `tags`, `sessionType` (`webrtc`/`websocket`/`voip`/`sip`/`kiosk`), `modality` (`audio`/`text`/`video`), `status`, `closeReason`, `cost`, `agent` (`{ id, name }`, `null` for per-session connections), `modelConfig` (the model config the session ran on; see below), `apiKey` (the API key that started the session, as `{ id }`; absent on older sessions), `mode` (`conversation`/`puppeteer`), `videoModelVersion` (the avatar model the session used: `v1` for NV1 or `v2` for NV2; absent on older sessions), for SIP calls `direction` (`inbound`/`outbound`), `sipConnection` (`{ id, name }`) and `humanHandoff` (`{ destination, reason, startedAt }`, present once the agent starts transferring the call to a person, even if the transfer fails; `startedAt` is ISO 8601), and timestamps (`createdAt`, `startedAt`, `closedAt`). The envelope has `items`, `filteredCount`, `totalCount`, `pageIndex`, `pageSize`.
+
+`modelConfig` records the model config ([[configure-model]]) as it was when the session was created, so later edits don't change it. It has `id`, `name`, `provider`, `architecture` (`realtime`/`cascade`/`other`), `deployment` (`platform`/`userProvided`), and `model`, the model the session used. A `platform` Realtime config adds `transcriptionModel`; a Cascade config adds `cascade`, with `asr`, `llm`, and `tts` stages that each have their own `provider`, `deployment`, and `model`. `modelConfig` is `null` if the session had no model config.
 
 `status` is `pending`, `started`, `closed`, or `failed` — a session moves `pending → started → closed`, or straight to `failed` if the connection is never established. Failed sessions appear in the list like any other (they are deliberately kept in analytics); there is **no status filter parameter** — separate them client-side by the field. `closeReason` (present once `closed` or `failed`) says why: `connection_closed` (including a SIP call transferred to a person), `idle_timeout`, `connection_aborted` (your backend called `DELETE /public/connections/{id}`), `connection_timeout` (the client didn't connect in time), `not_started`, `session_expired`, `no_credits_left`, `provider_connection_aborted` (the provider rejected the voice, model, credentials or instructions), `function_connection_failed` / `function_connection_lost` (a WebSocket tool with `abortOnFailure: true`), `avatar_allocation_failed` (the client gets `avatar_state_changed` with `failed`), `initialization_failed` / `session_initialization_failed`, `application_shutdown`, outbound SIP `no_answer` / `rejected` / `failed`, SIP `transfer_failed` (your phone system accepted a human handoff, then the transfer failed), `call_gone` (the call ended without a normal hang-up) and `media_timeout` (no audio for 30 seconds), and `unknown`.
 
@@ -179,7 +181,7 @@ A webhook `POST`s to the developer's server when a session starts or ends, when 
 | `session.closed` | A started session ended (sessions that fail before starting send nothing) |
 | `session.humanHandoff.started` | A SIP agent started transferring the call to a person. Sent as the transfer starts, so failed transfers send it too |
 | `companion.created` | A companion was created (`status: "pending"` while the avatar generates) |
-| `companion.updated` | A companion changed, including every generation `status` change: `avatarGenerationCompleted` → `completed` |
+| `companion.updated` | A companion changed, including every generation `status` change: `avatarGenerationCompleted` → `completed`. A v2 companion sends one more when its v2 avatar is ready (`v2` joins `versions`; `status` stays `completed`) |
 | `companion.deleted` | A companion was deleted (payload = the companion before deletion) |
 
 Companion events cover only companions the project owns, not the stock catalog.
@@ -197,14 +199,14 @@ Every body shares one envelope; the event is in `data.session` or `data.companio
     "session": {
       "id": "sess_xyz789", "type": "webrtc", "companionId": "comp_abc123",
       "externalClientId": "user_42", "createdAt": 1790689801, "startedAt": 1790689803,
-      "closedAt": 1790690142, "reason": "connection_closed"
+      "closedAt": 1790690142, "reason": "connection_closed", "cost": 0.42
     }
   }
 }
 ```
 
-- **Session fields:** `id`, `type` (`webrtc`/`websocket`/`voip`/`sip`; kiosk reports `websocket`), `companionId`, `externalClientId`, `createdAt`, `startedAt`, plus `closedAt` and `reason` (a `closeReason` value) on `session.closed`.
-- **No `cost` on the event.** Billing finalizes as the session closes, so fetch `GET /public/sessions/{id}` for `cost` and the transcript.
+- **Session fields:** `id`, `type` (`webrtc`/`websocket`/`voip`/`sip`; kiosk reports `websocket`), `companionId`, `externalClientId`, `createdAt`, `startedAt`, plus `closedAt`, `reason` (a `closeReason` value), and `cost` on `session.closed`. `cost` is the billed cost in USD, the same value as the session's `cost`, or `null` if the session wasn't billed.
+- **No transcript on the event.** Fetch `GET /public/sessions/{id}` for the transcript.
 - **Human handoff event:** `data.session` has the same fields as `session.started`, plus `data.humanHandoff` (`reason`, which can be `null`, and `destination`, the extension) and `data.conversation.items`, the messages up to the transfer. Each item has `type: "message"`, a `message` with `role` (`user` or `assistant`) and `text`, and a `timestamp` in **milliseconds**, like `/items`. Use it to show the caller's context to the person who picks up. For tool calls, fetch `/items` after the session ends.
 - **Companion fields:** `id`, `firstName`, `lastName`, `previewUrl`, `videoLoopUrl` (`null` until generated), `ethnicity`, `gender`, `headline`, `tags`, `status`, `createdAt`, `externalClientId`, and `versions` (`[]` until generated).
 

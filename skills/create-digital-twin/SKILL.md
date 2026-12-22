@@ -13,7 +13,7 @@ Reach for this when the developer wants the agent to *be* a specific person — 
 **Consent is required first.** An admin must enable digital twins for the organization in the dashboard. Without it, `POST /public/digital-twins` fails with `403` and `DigitalTwinConsentRequired`. This is a legal gate — creating a likeness of a real person needs their consent — so don't work around it; have the admin enable it.
 </Callout>
 
-Digital twins work with every API key type except Microsoft Foundry.
+Digital twins work on every architecture except Microsoft Foundry ([[configure-model]]).
 
 ## Create the digital twin
 
@@ -68,7 +68,7 @@ print(res.json()["id"])  # comp_… — a persona ID, same as any companion
 | `gender` | string | Yes | `male`, `female`, or `nonBinary`. |
 | `ethnicity` | string | Yes | A value from `GET /public/companions/ethnicities`. |
 | `externalClientId` | string | Yes | Ties the twin to the real individual in your system. |
-| `voiceUrl` | string | No | Recording of the person's voice, used to clone it. Optional for `v2` (see below). Must be publicly reachable over HTTPS. Formats: mp3, wav, m4a, flac, ogg, webm, mp4; max 10 MB; 60–300 seconds of natural speech. |
+| `voiceUrl` | string | No | Recording of the person's voice, used to clone it. Optional for `v2` (see below). Must be publicly reachable over HTTPS. Formats: audio-only mp3, wav, m4a, flac, ogg, webm, mp4; max 10 MB; 60–300 seconds of natural speech. A file with a video track returns `400 AudioUnsupportedFormat`: to clone the voice from a video, pass it as `videoUrl` on `v2` instead. |
 | `videoUrl` | string | No | Reference video of the person speaking — the `v2` input; best lip sync and expressions. |
 | `pictureUrl` | string | No | Reference image, if you don't have a video. |
 | `version` | string | No | Avatar model: `v1` (default, from a still image) or `v2` (higher quality). v2 must be enabled for the organization first. |
@@ -83,7 +83,7 @@ All hosted URLs (`voiceUrl`, `videoUrl`, `pictureUrl`) must be **publicly reacha
 
 ## Status lifecycle
 
-Like a custom persona, a digital twin's avatar is generated asynchronously. Fetch it (`GET /public/companions/{companionId}`) and watch `status` until it's `completed`. v2 generation can take a while (allow up to several hours for video-based v2). You can attach the twin to an agent right away, but you can only open sessions with it, edit it, or delete it once it's `completed`. (Same poll loop as [[create-persona]], or a `companion.updated` webhook; see [[monitor-sessions]].)
+Like a custom persona, a digital twin's avatar is generated asynchronously. Fetch it (`GET /public/companions/{companionId}`) and watch `status` until it's `completed`. v2 generation can take a while (allow up to several hours for video-based v2), but a v2 twin reaches `completed` on v1 first and runs on v1 until v2 is ready; watch its `v2` entry in `versionStates` (see [[create-persona]], "v2 personas"). You can attach the twin to an agent right away, but you can only open sessions with it, edit it, or delete it once it's `completed`. (Same poll loop as [[create-persona]], or a `companion.updated` webhook; see [[monitor-sessions]].)
 
 ## Common errors
 
@@ -93,6 +93,7 @@ Like a custom persona, a digital twin's avatar is generated asynchronously. Fetc
 | `403 InactiveSubscription` | The organization is out of credits | Add credits. Reads keep working |
 | `400` on create | Missing a required field | `firstName`, `lastName`, `description`, `gender`, `ethnicity`, `externalClientId` are all required |
 | `400` on `ethnicity` | Unsupported value | Use a value from `/public/companions/ethnicities` |
+| `400 VoiceNotAllowedForDigitalTwin` on the agent | The agent sets a `voiceId` | Leave `voiceId` out: the twin speaks with its cloned voice |
 | Generation fails | A `voiceUrl`/`videoUrl`/`pictureUrl` isn't publicly reachable | Host on public HTTPS (CDN or object storage with public read) |
 | Poor lip sync on v2 | Weak reference video | Use 1–5 min of natural speech, head-and-shoulders, evenly lit, clear audio |
 | `400` when opening a connection, cloned voice not ready | Twin's voice clone still generating | Wait for the twin's status to reach `completed`, then reconnect |
