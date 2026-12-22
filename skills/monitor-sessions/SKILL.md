@@ -264,7 +264,7 @@ You can't trigger a real delivery yourself. To test, have the developer point th
 
 ## Patterns
 
-- **Per-user history:** filter by `externalClientId` to pull every session for one end user. On SIP and VoIP calls, the caller's number is the `externalClientId`. Encode a leading `+` as `%2B` (`externalClientId=%2B15551234567`).
+- **Per-user history:** filter by `externalClientId` to pull every session for one end user. On VoIP calls, the caller's number is the `externalClientId`. On SIP it's the part of the caller's SIP URI before the `@` (a number, extension, or username) on inbound calls, and the `destination` on outbound calls. Encode a leading `+` as `%2B` (`externalClientId=%2B15551234567`).
 - **Debugging tools:** pull `/items?type=toolCall&status=failed&status=timedOut` to see which calls failed and why.
 - **QA / analytics:** tag sessions at connection time ([[session-runtime]]), then filter by `tags`.
 - **Pagination:** loop `pageIndex` until you've read `totalCount` items.
