@@ -93,6 +93,7 @@ Like a custom persona, a digital twin's avatar is generated asynchronously. Fetc
 | `403 InactiveSubscription` | The organization is out of credits | Add credits. Reads keep working |
 | `400` on create | Missing a required field | `firstName`, `lastName`, `description`, `gender`, `ethnicity`, `externalClientId` are all required |
 | `400` on `ethnicity` | Unsupported value | Use a value from `/public/companions/ethnicities` |
+| `400 VoiceNotAllowedForDigitalTwin` on the agent | The agent sets a `voiceId` | Leave `voiceId` out: the twin speaks with its cloned voice |
 | Generation fails | A `voiceUrl`/`videoUrl`/`pictureUrl` isn't publicly reachable | Host on public HTTPS (CDN or object storage with public read) |
 | Poor lip sync on v2 | Weak reference video | Use 1–5 min of natural speech, head-and-shoulders, evenly lit, clear audio |
 | `400` when opening a connection, cloned voice not ready | Twin's voice clone still generating | Wait for the twin's status to reach `completed`, then reconnect |
