@@ -252,6 +252,7 @@ To pass the caller's context to the person who picks up, the developer can subsc
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | (VoIP) Number rings but agent doesn't answer | Webhook not set, or set on the wrong number | Set `voipEndpoint` as the "A call comes in" webhook for that number in Twilio |
+| (VoIP) A number that used to work stops answering | The webhook URL predates signed tokens: its token (the last path segment) has no `.` | `GET /public/agents/{agentId}/channels/voip` and set the current `voipEndpoint` as the webhook again |
 | (SIP) Connection creation rejected | SIP quota is 0 (the default) | Request capacity: `POST /public/quota-requests` with `quotaType: "sipPods"` (step 0) |
 | (SIP) `sipStatus` is `registrationFailed` | Provider refused the registration | Check `/errors`; `401` / `403` / `407` = credentials; another `4xx` = refused by the provider |
 | (SIP) `sipStatus` stuck on `registering`, no errors | Server unreachable or wrong transport | Verify server, port, and `settings.transport` |
