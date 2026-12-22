@@ -201,7 +201,7 @@ curl -X POST https://napster-api.napster.com/public/sip-connections/sipconn_abc1
 # { "status": "dialing" }
 ```
 
-`destination` is required — `+` followed by 7–15 digits, or up to 15 digits; digits only (no spaces, `*`/`#` codes, or SIP URIs). `initialSpeech` (optional) tells the agent how to open once the call is answered — an instruction it follows in its own words. It overrides the agent's and the SIP channel config's `initialSpeech` for this call; without any, the agent opens with its default greeting behavior. The call lands in sessions ([[monitor-sessions]]) with `direction: "outbound"`; an unanswered call is `failed` with `closeReason` `no_answer` or `rejected`. VoIP remains inbound-only.
+`destination` is required — `+` followed by 7–15 digits, or up to 15 digits; digits only (no spaces, `*`/`#` codes, or SIP URIs). It can't be one of your agents' own numbers: matching the connection's `username` or `callerId` returns `400 SipCallToOwnNumber`, and matching another SIP connection's on the same domain returns `400 SipCallToAgentNumber` (a leading `+` is ignored). `initialSpeech` (optional) tells the agent how to open once the call is answered — an instruction it follows in its own words. It overrides the agent's and the SIP channel config's `initialSpeech` for this call; without any, the agent opens with its default greeting behavior. The call lands in sessions ([[monitor-sessions]]) with `direction: "outbound"`; an unanswered call is `failed` with `closeReason` `no_answer` or `rejected`. VoIP remains inbound-only.
 
 ### Managing SIP connections
 
@@ -217,7 +217,7 @@ curl -X DELETE https://napster-api.napster.com/public/sip-connections/sipconn_ab
 
 ## Human handoff (SIP only)
 
-Human handoff is available on the **SIP path only**. Set it on the SIP channel config (`PUT /public/agents/{id}/channels/sip`). When `enabled`, the agent can hand the call to an extension. `transferExtension` is **required** when `enabled` is `true` or `routes` is set — it's the default destination. Extensions are digits only: `+` followed by 7–15 digits, or up to 15 digits.
+Human handoff is available on the **SIP path only**. Set it on the SIP channel config (`PUT /public/agents/{id}/channels/sip`). When `enabled`, the agent can hand the call to an extension. `transferExtension` is **required** when `enabled` is `true` or `routes` is set — it's the default destination. Extensions are digits only: `+` followed by 7–15 digits, or up to 15 digits. `transferExtension` and route extensions can't be one of your agents' own numbers. The API checks when you save the channel config and when you create or update a SIP connection: matching the connection's `username` or `callerId` returns `400 SipHandoffToOwnNumber`, and matching another SIP connection's on the same domain returns `400 SipHandoffToAgentNumber`.
 
 To send callers to different teams, add up to 10 `routes`, each an `extension` (same format, unique across routes) plus a plain-language `purpose` (≤ 200 characters):
 
