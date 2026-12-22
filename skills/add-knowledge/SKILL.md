@@ -45,7 +45,7 @@ Supported types and limits:
 | `.doc` | 10 MB | | `.png` | 10 MB |
 | `.jpeg` | 10 MB | | | |
 
-A collection holds up to **30 files**. When it's full, delete files you no longer need, merge related documents, or start another collection: an agent can search up to 5 collections (see below).
+A collection holds up to **50 files**. When it's full, delete files you no longer need, merge related documents, or start another collection: an agent can search up to 5 collections (see below).
 
 ### 3. (Optional) Override the file summary
 
@@ -148,7 +148,7 @@ Updating `knowledgeBaseIds` replaces the whole list; `[]` detaches every collect
 |---|---|---|
 | File never processes | URL not publicly reachable | Host on public HTTPS |
 | Upload rejected | Unsupported type or over size limit | Check the table above |
-| `400 KnowledgeBaseFileLimitReached` | Collection is at the 30-file limit | Delete unused files, merge documents, or attach another collection |
+| `400 KnowledgeBaseFileLimitReached` | Collection is at the 50-file limit | Delete unused files, merge documents, or attach another collection |
 | `400 KnowledgeBaseNotFound` / `ProviderMismatch` | An unknown ID in `knowledgeBaseIds`, or collections with different providers | Check the IDs; attach collections that share one `provider` |
 | `400 FaqLimitExceeded` | Creating a collection or adding pairs past 50 | Trim or merge pairs; the limit is per collection |
 | `400` on `faqCollections` | More than one FAQ collection attached | Attach one; merge pairs into it |

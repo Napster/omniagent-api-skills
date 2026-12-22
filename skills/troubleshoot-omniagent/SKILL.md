@@ -120,7 +120,7 @@ Prevention: [[create-tool]], [[session-runtime]].
 |---|---|---|
 | File never processes | URL not publicly reachable | Host on public HTTPS |
 | Upload rejected | Unsupported type / over size limit | Check supported formats and limits |
-| `400 KnowledgeBaseFileLimitReached` | At the 30-file per-collection limit | Delete unused files or merge documents ([[add-knowledge]]) |
+| `400 KnowledgeBaseFileLimitReached` | At the 50-file per-collection limit | Delete unused files or merge documents ([[add-knowledge]]) |
 | `400` on `faqCollections`: "At most 1 FAQ collection can be attached." | More than one FAQ collection on the agent, channel config or connection | Merge the Q&A pairs into one collection |
 | `400 FaqLimitExceeded` | Collection over 50 Q&A pairs | Trim or consolidate; 50 is the maximum |
 | FAQ answer not returned | User's wording too far from the FAQ question | Matching is semantic, not exact — phrase the FAQ question the way users actually ask, add variants for distinct intents |
