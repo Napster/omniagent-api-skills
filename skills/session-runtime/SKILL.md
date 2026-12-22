@@ -148,7 +148,7 @@ instance.sendCommand({
 | `temperature` | Realtime | 0–1 |
 | `turn_detection` | Realtime | `{ threshold, prefix_padding_ms, silence_duration_ms }` |
 | `modality` | Realtime | WebSocket only. `audio` ↔ `text`; switching to `audio` fails if the session has no voice. On WebRTC it's rejected with an `error` event |
-| `inline_functions` | Realtime, Cascade | Register tools for the rest of the session (tool-definition shape plus `id`). Only implicit tools or explicit tools on an `http(s)` URL. Names can't collide with the agent's own tools. Each send replaces the previous inline set |
+| `inline_functions` | Realtime, Cascade | Register tools for the rest of the session (tool-definition shape plus `id`). Only implicit tools or explicit tools on an `http(s)` URL. `data.name`: up to 48 letters, digits, `-`, `_`, `.`. Each `id` must be unique and can't match the agent's own tools (`.` counts as `_`, so `get.cart` matches `get_cart`). Each send replaces the previous inline set |
 | `mcp.authorizations` | Realtime | `[{ "mcp_server_id", "token" }]` — refresh per-user MCP tokens ([[add-mcp-servers]]) |
 
 `set_settings` isn't supported on Microsoft Foundry keys. If the platform rejects a `set_settings` command (an invalid value, or one not supported on the channel), it applies none of the settings and sends an `error` event; the session continues.
