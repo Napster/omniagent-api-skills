@@ -90,7 +90,7 @@ print(res.json()["id"])  # comp_…
 | `ethnicity` | string | No | A value from `GET /public/companions/ethnicities`. |
 | `tags` | object | No | String key-value labels. |
 
-A `headline` (short tagline, e.g. "Senior Tech Support Specialist") is set after creation with `PATCH /public/companions/{companionId}`.
+A `headline` (short tagline, e.g. "Senior Tech Support Specialist") is generated at creation. To change it, `PATCH /public/companions/{companionId}` with a new `headline`, and include the persona's `tags` to keep them.
 
 ### Avatar model — v1 vs v2
 
