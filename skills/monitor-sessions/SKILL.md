@@ -5,7 +5,7 @@ description: List Omniagent sessions and retrieve full conversation transcripts 
 
 # monitor-sessions
 
-Every connection creates a **session** that captures the configuration used (persona, tools, knowledge, FAQs), timing, and the full transcript. The Sessions API has four endpoints: list (with filters), get-one (with the transcript), items (the messages and tool calls in time order), and delete (permanently removes a finished session, its transcript, its messages and tool calls, and the memory stored from it).
+Every connection creates a **session** that captures the configuration used (persona, tools, knowledge, FAQs), timing, and the full transcript. The Sessions API has four endpoints: list (with filters), get-one (with the transcript), items (the messages and tool calls in time order), and delete (permanently removes a finished session, its transcript, and its messages and tool calls; the agent can still recall facts from it).
 
 ## Where the session ID comes from
 
@@ -159,7 +159,7 @@ curl -X DELETE https://napster-api.napster.com/public/sessions/sess_abc123 \
   -H "X-Api-Key: $NAPSTER_API_KEY"
 ```
 
-Returns `200`. Permanent — also deletes the session's transcript, its messages and tool calls, and the memory stored from it, so the agent no longer recalls that conversation for that `externalClientId`. Use it for end-user data-deletion requests (filter by `externalClientId`, delete each session). Only `closed` or `failed` sessions can be deleted — end a live one first with `DELETE /public/connections/{connectionId}` ([[session-runtime]]).
+Returns `200`. Permanent — also deletes the session's transcript and its messages and tool calls. Don't rely on it to clear memory: the agent can still recall facts from that conversation in later sessions with the same `externalClientId`. So for an end-user data-deletion request, deleting their sessions (filter by `externalClientId`, delete each one) removes the records, but the agent may still remember what they said. Only `closed` or `failed` sessions can be deleted — end a live one first with `DELETE /public/connections/{connectionId}` ([[session-runtime]]).
 
 | Error | Status | When |
 |---|---|---|
