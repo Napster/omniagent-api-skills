@@ -89,7 +89,7 @@ print(res.json()["id"])  # agent_…
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `companionId` | string | Yes | The persona that defines appearance and personality. |
-| `voiceId` | string | Yes, for companions | Speech output voice. Use a current supported value from the docs (see Prerequisites) — don't hardcode the list. Leave it out for a digital twin, which speaks with its cloned voice ([[create-digital-twin]]): any other voice returns `400 VoiceNotAllowedForDigitalTwin`. When you switch `companionId` from a twin to a companion, set `voiceId` in the same request. |
+| `voiceId` | string | Yes, for companions | Speech output voice. Use a current supported value from the docs (see Prerequisites) — don't hardcode the list. Leave it out for a digital twin, which speaks with its cloned voice ([[create-digital-twin]]): any other voice returns `400 VoiceNotAllowedForDigitalTwin`. When you switch `companionId` from a twin to a companion, set `voiceId` in the same request. Leave it out for a Microsoft Foundry agent too, which speaks with the voice set in Foundry: setting it returns `400 VoiceNotAllowedForModelConfig` ([[configure-model]]). |
 | `modelConfigId` | string | No | The model config the agent runs on ([[configure-model]]). Every session uses it, on every channel. Creating the agent without it succeeds, but opening a session or setting up a channel then returns `ModelConfigRequired` (older API keys work differently; see [[configure-model]]). |
 | `providerSettings` | object | Yes | Model and audio settings (below). Can be `{}` to accept defaults. |
 | `name` | string | Yes | A label for the agent. |
