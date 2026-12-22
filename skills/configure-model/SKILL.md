@@ -109,20 +109,15 @@ All three stages are required. Each has its own `provider` and `deployment`.
 | `llm` | Decides what to reply | `azureOpenAI`, `anthropic`, `humain` |
 | `tts` | Speaks the reply | `azureSpeech`, `humain` |
 
-Azure OpenAI and Azure Speech stages can be `platform` or `userProvided`; every other provider is always `userProvided`. This one runs ASR and TTS on Napster's infrastructure and Claude as the LLM:
+Azure OpenAI and Azure Speech stages can be `platform` or `userProvided`; every other provider is always `userProvided`. This one runs all three stages on Napster's infrastructure:
 
 ```json request="POST /public/model-configs"
 {
-  "name": "Cascade with Claude",
+  "name": "Cascade on Napster",
   "provider": "cascade",
   "cascadeSettings": {
     "asr": { "provider": "azureOpenAI", "deployment": "platform", "model": "gpt-4o-mini-transcribe" },
-    "llm": {
-      "provider": "anthropic",
-      "deployment": "userProvided",
-      "model": "claude-sonnet-4-5",
-      "anthropicCredentials": { "apiKey": "your-anthropic-key" }
-    },
+    "llm": { "provider": "azureOpenAI", "deployment": "platform", "model": "gpt-5.4-mini" },
     "tts": { "provider": "azureSpeech", "deployment": "platform" }
   }
 }
