@@ -36,6 +36,8 @@ curl -X POST https://napster-api.napster.com/public/knowledge-bases/kb_abc123/fi
   -d '{ "url": "https://example.com/docs/product-guide.pdf" }'
 ```
 
+The response holds only the file's `id`. Processing runs in the background: poll `GET /public/knowledge-bases/kb_abc123/files/{fileId}` until `status` is `processed` (the agent can search it) or `failed`. The platform keeps its own copy, so a change at the URL doesn't reach the collection: to update a file, upload it again and delete the old one.
+
 Supported types and limits:
 
 | Format | Max size | | Format | Max size |
@@ -140,8 +142,8 @@ curl -X PATCH https://napster-api.napster.com/public/agents/agent_abc123 \
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| File never processes | URL not publicly reachable | Host on public HTTPS |
-| Upload rejected | Unsupported type or over size limit | Check the table above |
+| Upload returns `500` | The platform couldn't download the URL | Check that the URL opens the file directly, over public HTTPS |
+| File ends `failed` | Unsupported type or over size limit | Check the table above |
 | `400 KnowledgeBaseFileLimitReached` | Collection is at the 30-file limit | Delete unused files or merge documents |
 | `400 FaqLimitExceeded` | Creating or updating a collection with more than 50 pairs, or adding pairs past 50 | Trim or merge pairs; the limit is per collection |
 | `400` on `faqCollections` | More than one FAQ collection attached | Attach one; merge pairs into it |
