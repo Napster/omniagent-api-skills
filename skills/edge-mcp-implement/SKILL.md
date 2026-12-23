@@ -79,7 +79,7 @@ Each tool gets its own file that **exports a descriptor and registers nothing**.
 import type { ToolDescriptor } from '@napster-corp/edge-mcp';
 import { searchProducts } from '../../api/products';
 
-export const tool: ToolDescriptor = {
+export const tool: ToolDescriptor<{ query: string }> = {
   name: 'products.search',
   description: 'Search the catalog and return matching products.',
   inputSchema: {
@@ -89,7 +89,7 @@ export const tool: ToolDescriptor = {
   },
   annotations: { readOnlyHint: true },
   async execute({ query }) {
-    const results = await searchProducts(query as string);
+    const results = await searchProducts(query);
     return { content: [{ type: 'text', text: JSON.stringify(results) }] };
   },
 };
@@ -100,7 +100,7 @@ export const tool: ToolDescriptor = {
 import type { ToolDescriptor } from '@napster-corp/edge-mcp';
 import { cartStore } from '../../features/cart/store';
 
-export const tool: ToolDescriptor = {
+export const tool: ToolDescriptor<{ productId: string; qty: number }> = {
   name: 'cart.add',
   description: 'Add a product to the cart.',
   inputSchema: {
@@ -113,7 +113,7 @@ export const tool: ToolDescriptor = {
   },
   annotations: {}, // reversible: has effects but undoable — announce, then run
   async execute({ productId, qty }) {
-    await cartStore.addLine(productId as string, qty as number);
+    await cartStore.addLine(productId, qty);
     return { content: [{ type: 'text', text: 'Added to cart.' }] };
   },
 };
@@ -224,7 +224,7 @@ import '~/edge-mcp';
 
 One tool per operation in the approved plan, no more. Every tool MUST declare a `description` (the agent reads it to decide WHEN to invoke) and an `inputSchema` (the agent reads it to decide WHAT arguments to send). A tool with no arguments still declares an explicit empty schema (`{ type: 'object', properties: {} }`); a registration missing either field is malformed.
 
-> **Examples here show the API shape.** In actual code, each tool is its own file under `src/edge-mcp/tools/` that `export const tool: ToolDescriptor = { … }` (the type comes from `@napster-corp/edge-mcp` and types `execute`'s input), and `tools/index.ts` registers them all via `document.modelContext.registerTool(...)`; every `registerResource(...)` lives in `src/edge-mcp/resources.ts`. The snippets below show the descriptor body — mentally place each in its own `tools/<name>.ts` file and add its import line to the registrar.
+> **Examples here show the API shape.** In actual code, each tool is its own file under `src/edge-mcp/tools/` that `export const tool: ToolDescriptor<{ … }> = { … }` (the type comes from `@napster-corp/edge-mcp`; its type parameter types the arguments `execute` receives), and `tools/index.ts` registers them all via `document.modelContext.registerTool(...)`; every `registerResource(...)` lives in `src/edge-mcp/resources.ts`. The snippets below show the descriptor body — mentally place each in its own `tools/<name>.ts` file and add its import line to the registrar.
 
 ```ts
 // src/edge-mcp/tools/products-search.ts
@@ -307,7 +307,7 @@ export function navigate(slug: string): void {
 import type { ToolDescriptor } from '@napster-corp/edge-mcp';
 import { navigate } from '../handles';
 
-export const tool: ToolDescriptor = {
+export const tool: ToolDescriptor<{ slug: string }> = {
   name: 'docs.openPage',
   description: 'Navigate to a documentation page by slug.',
   inputSchema: {
@@ -317,7 +317,7 @@ export const tool: ToolDescriptor = {
   },
   annotations: {}, // reversible: navigation is undoable — announce, then run
   async execute({ slug }) {
-    navigate(slug as string);
+    navigate(slug);
     return { content: [{ type: 'text', text: 'Navigated.' }] };  // synchronous from the user; not pending.
   },
 };
@@ -379,7 +379,7 @@ Two gotchas specific to this stack:
 // src/edge-mcp/tools/docs-search.ts
 import type { ToolDescriptor } from '@napster-corp/edge-mcp';
 
-export const tool: ToolDescriptor = {
+export const tool: ToolDescriptor<{ query: string }> = {
   name: 'docs.search',
   description: 'Search the documentation by query.',
   inputSchema: {
@@ -389,7 +389,7 @@ export const tool: ToolDescriptor = {
   },
   annotations: { readOnlyHint: true },
   async execute({ query }) {
-    const res = await fetch(`/api/search?q=${encodeURIComponent(query as string)}`);
+    const res = await fetch(`/api/search?q=${encodeURIComponent(query)}`);
     if (!res.ok) throw new Error(`Search failed: ${res.status}`);
     const data = await res.json();
     return { content: [{ type: 'text', text: JSON.stringify(data) }] };
@@ -503,7 +503,7 @@ If the endpoint has no such parameter, leave `idempotentHint: false` and say so 
 // src/edge-mcp/tools/orders-cancel.ts
 import type { ToolDescriptor } from '@napster-corp/edge-mcp';
 
-export const tool: ToolDescriptor = {
+export const tool: ToolDescriptor<{ orderId: string }> = {
   name: 'orders.cancel',
   description: 'Cancel an open order before it ships.',
   inputSchema: {
@@ -513,7 +513,7 @@ export const tool: ToolDescriptor = {
   },
   annotations: { destructiveHint: true, idempotentHint: true },
   async execute({ orderId }) {
-    await api.cancelOrder(orderId as string);
+    await api.cancelOrder(orderId);
     return { content: [{ type: 'text', text: 'Order cancelled.' }] };
   },
 };
