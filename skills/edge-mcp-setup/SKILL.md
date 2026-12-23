@@ -54,9 +54,9 @@ There is no bundled inspector UI — hand-testing runs through the browser itsel
 
 - **If they work in the app directly (browser, DevTools, local dev server)** — offer the hand-test:
 
-  > "Want to see your app respond to agent tool calls before any agent is connected? Paste one snippet into your browser console — it lists your registered tools and fires one per safety level — and paste me back what it prints. Chrome users can also watch the tools and every call live in DevTools → Application → WebMCP — it needs two chrome://flags enabled first (`#enable-webmcp-testing` + 'WebMCP support in DevTools', Chrome 149+, relaunch)."
+  > "Want to see your app respond to agent tool calls before any agent is connected? Paste one snippet into your browser console — it lists your registered tools and fires one per safety level — and paste me back what it prints. Chrome users can also watch the tools and every call live in DevTools → Application → WebMCP — it needs the `#enable-webmcp-testing` chrome://flag (Chrome 149+, relaunch) and Edge MCP's debug mode on (`globalThis.__EDGE_MCP_DEBUG__ = true` in the console)."
 
-  If yes: give them the canned verifier snippet from [[edge-mcp-implement]] (`verify-snippet.js` in that skill's folder), have them paste its output back to you, and read the results together. For live resources, have them set `globalThis.__EDGE_MCP_DEBUG__ = true` in the console — the `[edge-mcp]` flow logs narrate every resource push, read, and subscription.
+  If yes: give them the canned verifier snippet from [[edge-mcp-implement]] (`verify-snippet.js` in that skill's folder), have them paste its output back to you, and read the results together. For live resources, have them set `globalThis.__EDGE_MCP_DEBUG__ = true` in the console — the `[edge-mcp]` flow logs narrate every resource push, read, and subscription. Debug mode stays on across reloads until they set it to `false`.
 
 - **If they do everything through you (the agent) and won't open a browser console** — don't push it. The runtime verification from step 2 already proved the tools work; just tell them it's done, and mention in one line that the console snippet exists if they ever want to poke the tools by hand.
 

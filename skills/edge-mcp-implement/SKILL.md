@@ -33,10 +33,10 @@ Importing the package is a browser-only side effect: it polyfills the WebMCP sta
 
 Everything else — the folder's location and name, TypeScript vs JavaScript, file idiom, how the entry point pulls it in — is convention, adapted to the app. The **default convention** below fits most JS apps; use it when the app doesn't suggest otherwise, and adapt it without hesitation when it does (`src/lib/edge-mcp/`, `app/lib/edge-mcp/`, plain `.js` files, etc.).
 
-**No package manager or build step?** (a server-rendered app with sprinkled scripts — Rails/Django/PHP templates — or a static no-build site): skip `npm install` and use the package's pre-bundled script-tag build instead. Load it once, version-pinned, before any registrations:
+**No package manager or build step?** (a server-rendered app with sprinkled scripts — Rails/Django/PHP templates — or a static no-build site): skip `npm install` and use the package's pre-bundled script-tag build instead. Load it once, pinned to the major version (`@2`, not `@latest`), before any registrations:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@napster-corp/edge-mcp@0.3/dist/edge-mcp.iife.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@napster-corp/edge-mcp@2/dist/edge-mcp.iife.min.js"></script>
 ```
 
 It has the identical side effect as the import (polyfill + resource extension), and everything after it is the standard `document.modelContext` surface in plain scripts — zero imports (`registerResource` is installed on `document.modelContext` too). The invariants still hold: keep all registrations in one auditable place (e.g. a single `edge-mcp-tools.js` the pages include), one descriptor per tool, load order polyfill-first. Tell the developer you're using the script-tag path and why.
@@ -79,7 +79,7 @@ Each tool gets its own file that **exports a descriptor and registers nothing**.
 import type { ToolDescriptor } from '@napster-corp/edge-mcp';
 import { searchProducts } from '../../api/products';
 
-export const tool: ToolDescriptor = {
+export const tool: ToolDescriptor<{ query: string }> = {
   name: 'products.search',
   description: 'Search the catalog and return matching products.',
   inputSchema: {
@@ -89,7 +89,7 @@ export const tool: ToolDescriptor = {
   },
   annotations: { readOnlyHint: true },
   async execute({ query }) {
-    const results = await searchProducts(query as string);
+    const results = await searchProducts(query);
     return { content: [{ type: 'text', text: JSON.stringify(results) }] };
   },
 };
@@ -100,7 +100,7 @@ export const tool: ToolDescriptor = {
 import type { ToolDescriptor } from '@napster-corp/edge-mcp';
 import { cartStore } from '../../features/cart/store';
 
-export const tool: ToolDescriptor = {
+export const tool: ToolDescriptor<{ productId: string; qty: number }> = {
   name: 'cart.add',
   description: 'Add a product to the cart.',
   inputSchema: {
@@ -113,7 +113,7 @@ export const tool: ToolDescriptor = {
   },
   annotations: {}, // reversible: has effects but undoable — announce, then run
   async execute({ productId, qty }) {
-    await cartStore.addLine(productId as string, qty as number);
+    await cartStore.addLine(productId, qty);
     return { content: [{ type: 'text', text: 'Added to cart.' }] };
   },
 };
@@ -224,7 +224,7 @@ import '~/edge-mcp';
 
 One tool per operation in the approved plan, no more. Every tool MUST declare a `description` (the agent reads it to decide WHEN to invoke) and an `inputSchema` (the agent reads it to decide WHAT arguments to send). A tool with no arguments still declares an explicit empty schema (`{ type: 'object', properties: {} }`); a registration missing either field is malformed.
 
-> **Examples here show the API shape.** In actual code, each tool is its own file under `src/edge-mcp/tools/` that `export const tool: ToolDescriptor = { … }` (the type comes from `@napster-corp/edge-mcp` and types `execute`'s input), and `tools/index.ts` registers them all via `document.modelContext.registerTool(...)`; every `registerResource(...)` lives in `src/edge-mcp/resources.ts`. The snippets below show the descriptor body — mentally place each in its own `tools/<name>.ts` file and add its import line to the registrar.
+> **Examples here show the API shape.** In actual code, each tool is its own file under `src/edge-mcp/tools/` that `export const tool: ToolDescriptor<{ … }> = { … }` (the type comes from `@napster-corp/edge-mcp`; its type parameter types the arguments `execute` receives), and `tools/index.ts` registers them all via `document.modelContext.registerTool(...)`; every `registerResource(...)` lives in `src/edge-mcp/resources.ts`. The snippets below show the descriptor body — mentally place each in its own `tools/<name>.ts` file and add its import line to the registrar.
 
 ```ts
 // src/edge-mcp/tools/products-search.ts
@@ -307,7 +307,7 @@ export function navigate(slug: string): void {
 import type { ToolDescriptor } from '@napster-corp/edge-mcp';
 import { navigate } from '../handles';
 
-export const tool: ToolDescriptor = {
+export const tool: ToolDescriptor<{ slug: string }> = {
   name: 'docs.openPage',
   description: 'Navigate to a documentation page by slug.',
   inputSchema: {
@@ -317,7 +317,7 @@ export const tool: ToolDescriptor = {
   },
   annotations: {}, // reversible: navigation is undoable — announce, then run
   async execute({ slug }) {
-    navigate(slug as string);
+    navigate(slug);
     return { content: [{ type: 'text', text: 'Navigated.' }] };  // synchronous from the user; not pending.
   },
 };
@@ -379,7 +379,7 @@ Two gotchas specific to this stack:
 // src/edge-mcp/tools/docs-search.ts
 import type { ToolDescriptor } from '@napster-corp/edge-mcp';
 
-export const tool: ToolDescriptor = {
+export const tool: ToolDescriptor<{ query: string }> = {
   name: 'docs.search',
   description: 'Search the documentation by query.',
   inputSchema: {
@@ -389,7 +389,7 @@ export const tool: ToolDescriptor = {
   },
   annotations: { readOnlyHint: true },
   async execute({ query }) {
-    const res = await fetch(`/api/search?q=${encodeURIComponent(query as string)}`);
+    const res = await fetch(`/api/search?q=${encodeURIComponent(query)}`);
     if (!res.ok) throw new Error(`Search failed: ${res.status}`);
     const data = await res.json();
     return { content: [{ type: 'text', text: JSON.stringify(data) }] };
@@ -503,7 +503,7 @@ If the endpoint has no such parameter, leave `idempotentHint: false` and say so 
 // src/edge-mcp/tools/orders-cancel.ts
 import type { ToolDescriptor } from '@napster-corp/edge-mcp';
 
-export const tool: ToolDescriptor = {
+export const tool: ToolDescriptor<{ orderId: string }> = {
   name: 'orders.cancel',
   description: 'Cancel an open order before it ships.',
   inputSchema: {
@@ -513,7 +513,7 @@ export const tool: ToolDescriptor = {
   },
   annotations: { destructiveHint: true, idempotentHint: true },
   async execute({ orderId }) {
-    await api.cancelOrder(orderId as string);
+    await api.cancelOrder(orderId);
     return { content: [{ type: 'text', text: 'Order cancelled.' }] };
   },
 };
@@ -606,28 +606,25 @@ The checks:
 
 1. Start the app the way the app itself starts (`npm run dev`, `yarn dev`, `pnpm dev`, or whatever its own scripts and README say) and load it in a browser.
 2. Open the browser console and run `await document.modelContext.getTools()` to confirm the polyfill installed and the registry is populated. If it's empty, the registrations didn't run — investigate before going further.
-3. Invoke **at least one tool per safety level** you registered (read / reversible / needs-confirmation, if present). The fastest way is the **canned verifier snippet** — [`verify-snippet.js`](verify-snippet.js) in this skill folder — a ready-to-paste console script that reads `getTools()`, buckets tools by safety level, and fires one tool per tier, logging each result. Paste it as-is (it dry-runs by default; flip `RUN_WRITES` to also fire one reversible and one needs-confirmation tool). Or do it by hand from the DevTools console (in Chrome 149+, DevTools → Application → WebMCP also lists every tool and logs each call — enable `chrome://flags/#enable-webmcp-testing` and 'WebMCP support in DevTools' first, then relaunch):
+3. Invoke **at least one tool per safety level** you registered (read / reversible / needs-confirmation, if present). The fastest way is the **canned verifier snippet** — [`verify-snippet.js`](verify-snippet.js) in this skill folder — a ready-to-paste console script that reads `getTools()`, buckets tools by safety level, and fires one tool per tier, logging each result. Paste it as-is (it dry-runs by default; flip `RUN_WRITES` to also fire one reversible and one needs-confirmation tool). Or do it by hand from the DevTools console (in Chrome 149+, DevTools → Application → WebMCP also lists your tools and logs each call — enable `chrome://flags/#enable-webmcp-testing` (on older Chrome also 'WebMCP support in DevTools'), relaunch, then turn on debug mode with `globalThis.__EDGE_MCP_DEBUG__ = true`: Edge MCP copies tools into the panel only in debug mode):
 
    ```js
    const tools = await document.modelContext.getTools();
    const tool = tools.find(t => t.name === 'cart.add');
-   await document.modelContext.executeTool(tool, JSON.stringify({ productId: 'p1', qty: 1 }));
+   await document.modelContext.executeTool(tool, { productId: 'p1', qty: 1 });
    ```
 
-   **Two contract quirks bite every consumer that reads these results — use these canonical one-liners instead of re-inventing a parse each time.** Edge MCP's `getTools()` returns each tool's `inputSchema` as a JSON **string** (Chrome's native registry returns an object from Chrome 155), and `executeTool` resolves with the standard envelope as a JSON string. Parse and unwrap defensively:
+   `getTools()` returns each tool's `inputSchema` as a JSON Schema object, and `executeTool` takes the arguments as an object (a JSON string also works). **One contract quirk bites every consumer that reads the results: `executeTool` resolves with the standard envelope as a JSON string.** Unwrap it with this canonical one-liner instead of re-inventing a parse each time:
 
    ```js
-   // Edge MCP returns inputSchema as a JSON string — parse before use; tolerate an object from Chrome's native registry.
-   const schema = typeof tool.inputSchema === 'string' ? JSON.parse(tool.inputSchema) : (tool.inputSchema ?? {});
-
    // executeTool resolves with JSON.stringify({ content: [{ type, text }] }), or null if execute returned undefined.
-   const raw = await document.modelContext.executeTool(tool, JSON.stringify(args)); // may throw on unknown tool / validation
+   const raw = await document.modelContext.executeTool(tool, args); // may throw on unknown tool / validation
    const text = raw == null ? '(no output)' : JSON.parse(raw).content?.[0]?.text ?? raw;
    ```
 
-   These two one-liners are the canonical shapes — reach for them anywhere you consume the surface by hand, rather than writing a fresh `JSON.parse` per call site.
+   Reach for it anywhere you consume the surface by hand, rather than writing a fresh `JSON.parse` per call site.
 4. Confirm for each: the returned `content` makes sense, the UI reacts appropriately (cart drawer slides open, page navigates, modal appears). **Verify a navigation by the tool's own return, not by re-reading `currentPage`/location** — a nav tool's promise resolves *before* the router re-renders, so reading the location right after returns the *previous* page (a real runtime race). The tool's return is the confirmation the nav was issued; trust it.
-5. If you registered resources: trigger a real out-of-band change (click a UI button, wait for an auto-updating resource to tick) and confirm the resource updates: set `globalThis.__EDGE_MCP_DEBUG__ = true` and watch the `[edge-mcp]` log line `resource "…" changed →` fire, or re-read the resource's `get()` and check the new value.
+5. If you registered resources: trigger a real out-of-band change (click a UI button, wait for an auto-updating resource to tick) and confirm the resource updates: set `globalThis.__EDGE_MCP_DEBUG__ = true` (it stays on across reloads until you set it to `false`) and watch the `[edge-mcp]` log line `resource "…" changed →` fire, or re-read the resource's `get()` and check the new value.
 
 When all of these pass, report back — to the developer directly, or to the `edge-mcp-setup` sign-off when orchestrated — with: the path where the integration landed, the tool list with annotations, the resources registered (or "none, by design"), and **which tools you actually invoked at runtime and what reacted**. If verification was skipped, the report must say so explicitly ("runtime verification: skipped at the developer's request — recommend running it before connecting an agent") instead of claiming success.
 
