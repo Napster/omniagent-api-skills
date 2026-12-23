@@ -36,7 +36,7 @@
     return;
   }
 
-  // Edge MCP's getTools() returns inputSchema as a JSON string (Chrome's native registry returns an object); parse defensively.
+  // getTools() returns inputSchema as a JSON Schema object; parse a string too, in case another registry returns one.
   const parseSchema = (s) => {
     if (!s) return {};
     if (typeof s === 'object') return s;
@@ -74,7 +74,7 @@
       console.log(`[verify] ${bucketName}: every tool needs arguments — run one by hand, e.g.\n` +
         `  await document.modelContext.executeTool(` +
         `(await document.modelContext.getTools()).find(t => t.name === '${list[0].name}'), ` +
-        `JSON.stringify({ /* args */ }));`);
+        `{ /* args */ });`);
       return;
     }
 
